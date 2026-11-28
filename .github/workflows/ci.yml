@@ -27,6 +27,7 @@ jobs:
       - run: pnpm exec stylelint "apps/web/src/**/*.css"
       - run: pnpm exec prettier --check .
       - run: pnpm typecheck
+      - run: node --test scripts/ci/*.test.mjs
 
   sqlite:
     runs-on: ubuntu-latest
