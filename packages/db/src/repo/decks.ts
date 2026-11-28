@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 
 import { newId } from "../ids";
 import { many, run, type AppDatabase } from "../open";
@@ -58,6 +58,21 @@ export async function insertDeck(
   return id;
 }
 
+export async function touchDeck(db: AppDatabase, deckId: string): Promise<void> {
+  await run(db, sql`update decks set updated_at = ${Date.now()} where id = ${deckId}`);
+}
+
+export async function deckForOwner(
+  db: AppDatabase,
+  deckId: string,
+  owner: { userId: string | null; deviceId: string },
+): Promise<DeckRow | null> {
+  const where = owner.userId
+    ? sql`id = ${deckId} and owner_user_id = ${owner.userId}`
+    : sql`id = ${deckId} and owner_device_id = ${owner.deviceId}`;
+  return getDeckWhere(db, where);
+}
+
 export async function getDeck(db: AppDatabase, id: string): Promise<DeckRow | null> {
   const rows = await many<DeckRow>(
     db,
@@ -86,6 +101,14 @@ export async function insertCard(
     sql`insert into cards (id, deck_id, card_type, term, definition, snippet, language, position, flagged, created_at, updated_at) values (${id}, ${input.deckId}, ${input.cardType}, ${input.term}, ${input.definition}, ${input.snippet}, ${input.language}, ${input.position}, ${input.flagged}, ${now}, ${now})`,
   );
   return id;
+}
+
+async function getDeckWhere(db: AppDatabase, where: SQL): Promise<DeckRow | null> {
+  const rows = await many<DeckRow>(
+    db,
+    sql`select id, title, visibility, owner_user_id, owner_device_id, prompts_enabled, updated_at from decks where ${where}`,
+  );
+  return rows[0] ?? null;
 }
 
 export async function cardsInDeck(db: AppDatabase, deckId: string): Promise<CardRow[]> {
