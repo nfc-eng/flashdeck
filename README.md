@@ -1,6 +1,6 @@
 # Flashdeck
 
-Make a deck, share a link, and review on an FSRS schedule. Study modes stay free. You can run it yourself.
+Make a collection, share a link, and review on an FSRS schedule. Study modes stay free. You can run it yourself.
 
 ## Run it
 

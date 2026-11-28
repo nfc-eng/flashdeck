@@ -26,12 +26,12 @@ export default async function SharePage(props: {
 }) {
   const { code } = await props.params;
   const share = await shareByCode(await database(), code);
-  if (!share) return <Missing title="This link does not match a deck." />;
+  if (!share) return <Missing title="This link does not match a collection." />;
   if (share.revoked_at) return <Missing title="This link was revoked." />;
   await countOpen(await database(), code);
   const search = await props.searchParams;
   const bundle = await loadStudy(share.deck_id, search.face ?? null);
-  if (!bundle) return <Missing title="This deck is gone." />;
+  if (!bundle) return <Missing title="This collection is gone." />;
   return <StudyScreen bundle={bundle} />;
 }
 

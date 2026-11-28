@@ -11,7 +11,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(appOrigin()),
   title: "Flashdeck",
-  description: "Make a deck, share the link, review it on a schedule.",
+  description: "Make a collection, share the link, review it on a schedule.",
   appleWebApp: { capable: true, title: "Flashdeck", statusBarStyle: "default" },
 };
 

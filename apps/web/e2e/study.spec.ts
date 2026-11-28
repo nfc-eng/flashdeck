@@ -15,21 +15,16 @@ test("studies a code card with confidence before the output", async ({ page }) =
   expect(axe.violations).toEqual([]);
 });
 
-test("creates a deck from a paste and opens the share link", async ({
-  page,
-  browser,
-}) => {
-  const created = await page.request.post("/api/decks", {
-    data: {
-      title: "Library",
-      cards: [
-        { term: "library", definition: "a room of books" },
-        { term: "cat", definition: "a small animal" },
-      ],
-    },
+test("opens a shared collection in a fresh browser", async ({ page, browser }) => {
+  const created = await page.request.post("/api/collections", {
+    data: { title: "Library" },
   });
   expect(created.ok()).toBeTruthy();
-  const body = (await created.json()) as { code: string };
+  const body = (await created.json()) as { id: string; code: string };
+  const imported = await page.request.post(`/api/collections/${body.id}/import`, {
+    data: { text: "library\ta room of books\ncat\ta small animal" },
+  });
+  expect(imported.ok()).toBeTruthy();
   await page.goto(`/d/${body.code}`);
   await expect(page.getByTestId("card")).toBeVisible();
   const share = page.url();
@@ -53,16 +48,16 @@ test("creates a deck from a paste and opens the share link", async ({
 });
 
 test("a right swipe opens the confidence strip", async ({ page }) => {
-  const created = await page.request.post("/api/decks", {
-    data: {
-      title: "Shore",
-      cards: [{ term: "tide", definition: "the rise and fall of the sea" }],
-    },
+  const created = await page.request.post("/api/collections", {
+    data: { title: "Shore" },
   });
   expect(created.ok()).toBeTruthy();
-  const body = (await created.json()) as { code: string };
-  await page.goto(`/d/${body.code}`);
-  await expect(page.getByTestId("card")).toBeVisible();
+  const body = (await created.json()) as { id: string };
+  const added = await page.request.post(`/api/collections/${body.id}/cards`, {
+    data: { front: "tide", back: "the rise and fall of the sea" },
+  });
+  expect(added.ok()).toBeTruthy();
+  await page.goto(`/study/${body.id}`);
   await expect(async () => {
     if (!(await page.getByTestId("show-answer").isVisible())) await page.reload();
     await expect(page.getByTestId("show-answer")).toBeVisible({ timeout: 1500 });
