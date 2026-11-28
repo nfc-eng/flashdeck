@@ -1,16 +1,32 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import "@fontsource-variable/atkinson-hyperlegible-next";
-import "@fontsource-variable/atkinson-hyperlegible-mono";
-import "@fontsource-variable/newsreader";
+import { Archivo, IBM_Plex_Mono } from "next/font/google";
 
 import { appOrigin } from "@/server/config";
 
 import "./globals.css";
 
+const archivo = Archivo({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  variable: "--font-archivo",
+  display: "swap",
+});
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-mono",
+  display: "swap",
+});
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fdfdfd" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0b" },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -22,8 +38,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className={`${archivo.variable} ${plexMono.variable}`}>
+      <body>
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-paper focus:p-4 focus:text-base"
+        >
+          Skip to content
+        </a>
+        <div id="content" tabIndex={-1}>
+          {children}
+        </div>
+      </body>
     </html>
   );
 }

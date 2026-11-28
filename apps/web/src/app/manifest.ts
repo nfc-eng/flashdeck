@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Flashdeck",
     start_url: "/",
     display: "standalone",
-    background_color: "#e3e6e1",
-    theme_color: "#17211c",
+    background_color: "#fdfdfd",
+    theme_color: "#0b0b0b",
     icons: [{ src: "/icon", sizes: "512x512", type: "image/png" }],
   };
 }

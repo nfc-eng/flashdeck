@@ -2,12 +2,9 @@ import fs from "node:fs";
 
 const css = fs.readFileSync("apps/web/src/app/globals.css", "utf8");
 const theme = css.match(/@theme\s*\{([\s\S]*?)\}/u);
-const colors = {};
-for (const match of (theme?.[1] ?? "").matchAll(
-  /--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/gu,
-)) {
-  colors[match[1]] = match[2];
-}
+const colors = readColors(theme?.[1] ?? "");
+const darkBlock = css.match(/prefers-color-scheme:\s*dark\)\s*\{([\s\S]*?)\n\}/u);
+const dark = { ...colors, ...readColors(darkBlock?.[1] ?? "") };
 
 const pairs = [
   ["ink", "paper", 4.5],
@@ -20,13 +17,28 @@ const pairs = [
 ];
 
 const failures = [];
-for (const [fore, back, minimum] of pairs) {
-  const ratio = contrast(colors[fore], colors[back]);
-  if (ratio < minimum) failures.push(`${fore} on ${back} is ${ratio.toFixed(2)}:1`);
-}
+check("light", colors);
+check("dark", dark);
 if (failures.length > 0) {
   console.error(failures.join("\n"));
   process.exit(1);
+}
+
+function readColors(block) {
+  const found = {};
+  for (const match of block.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/gu)) {
+    found[match[1]] = match[2];
+  }
+  return found;
+}
+
+function check(scheme, palette) {
+  for (const [fore, back, minimum] of pairs) {
+    const ratio = contrast(palette[fore], palette[back]);
+    if (ratio < minimum) {
+      failures.push(`${scheme} ${fore} on ${back} is ${ratio.toFixed(2)}:1`);
+    }
+  }
 }
 
 function contrast(fore, back) {
