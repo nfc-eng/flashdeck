@@ -7,6 +7,7 @@ import {
   insertDeck,
   migrate,
   openDatabase,
+  saveCardState,
   type AppDatabase,
 } from "@flashdeck/db";
 import { describe, expect, it } from "vitest";
@@ -53,6 +54,38 @@ describe("buildStudy", () => {
       random: () => 0.5,
     });
     expect(bundle?.cards).toHaveLength(20);
+    expect(bundle?.leftOut).toBe(5);
+  });
+
+  it("has nothing queued when every card is scheduled ahead", async () => {
+    const db = await freshDb();
+    const deckId = await insertDeck(db, {
+      title: "Later",
+      userId: null,
+      deviceId: "later",
+    });
+    const cardId = await insertCard(db, card(deckId, 0, "later"));
+    await saveCardState(db, {
+      ownerKey: "device:later",
+      cardId,
+      deckId,
+      fsrsJson: "{}",
+      fsrsState: "Review",
+      stability: 1,
+      difficulty: 5,
+      due: Date.now() + 86_400_000,
+      reps: 1,
+      lapses: 0,
+      successes: 1,
+      updatedAt: Date.now(),
+    });
+    const bundle = await buildStudy(db, deckId, null, {
+      ownerKey: "device:later",
+      now: Date.now(),
+      random: () => 0.2,
+    });
+    expect(bundle?.cards).toHaveLength(0);
+    expect(bundle?.leftOut).toBe(0);
   });
 
   it("pins the original face when the link asks for it", async () => {

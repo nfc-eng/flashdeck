@@ -8,6 +8,7 @@ import { useStudy } from "../hooks/use-study";
 import { androidPulse } from "../lib/haptics";
 import { CardStage } from "./card-stage";
 import { Dock } from "./dock";
+import { SessionEnd } from "./session-end";
 import { ShareLink } from "./share-link";
 import type { StudyBundle } from "../lib/types";
 
@@ -17,10 +18,29 @@ export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
   const swipe = useCardSwipe(study.model.phase === "answer", study.swipe, androidPulse);
   const count = `${bundle.cards.length - study.model.queue.length + 1} of ${bundle.cards.length}`;
   if (!study.card || !study.face || study.model.phase === "done") {
-    return <Done title={bundle.title} />;
+    return (
+      <SessionEnd
+        reviewed={study.model.reviewed}
+        leftOut={bundle.leftOut}
+        title={bundle.title}
+      />
+    );
   }
   if (study.model.phase === "summary")
     return <RoundDone onContinue={study.keepGoing} />;
+  return <StudyPlay bundle={bundle} study={study} swipe={swipe} count={count} />;
+}
+
+function StudyPlay(props: {
+  bundle: StudyBundle;
+  study: ReturnType<typeof useStudy>;
+  swipe: ReturnType<typeof useCardSwipe>;
+  count: string;
+}) {
+  const { bundle, study, swipe, count } = props;
+  const card = study.card;
+  const face = study.face;
+  if (!card || !face) return null;
   return (
     <main className="study-grid">
       <header className="flex items-center justify-between px-4 py-3">
@@ -39,21 +59,21 @@ export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
         onPointerUp={swipe.up}
       >
         <CardStage
-          face={study.face}
+          face={face}
           showAnswer={answerVisible(
             study.model.phase,
             study.model.showAnswer,
             study.model.pendingSwipe,
           )}
-          deckTitle={study.card.deckTitle}
+          deckTitle={card.deckTitle}
           note={study.model.note}
           offset={swipe.offset}
           rotation={swipe.rotation}
         />
       </div>
       <Dock
-        phase={study.model.phase}
-        face={study.face}
+        phase={study.model.phase as "ask" | "answer" | "attempt" | "rate" | "feedback"}
+        face={face}
         attempt={study.model.attempt}
         gaps={["10 min", "1 day", "3 days", "6 days", "2 wk"]}
         canUndo={study.model.history.length > 0}
@@ -94,25 +114,6 @@ function RoundDone({ onContinue }: { onContinue: () => void }) {
         >
           Keep going
         </button>
-      </div>
-    </section>
-  );
-}
-
-function Done({ title }: { title: string }) {
-  return (
-    <section className="grid min-h-dvh place-items-center p-6">
-      <div>
-        <h1 className="font-serif text-3xl">Done for today</h1>
-        <p className="mt-3 max-w-sm text-base">
-          You finished the cards in {title}. The next ones come back on the schedule.
-        </p>
-        <Link
-          href="/"
-          className="mt-6 inline-block min-h-12 bg-ink px-4 py-3 text-card"
-        >
-          Back to collections
-        </Link>
       </div>
     </section>
   );
