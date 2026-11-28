@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import { EditorScreen } from "@/features/editor";
 import { RatesTable } from "@/features/measure";
-import { AttemptDock } from "./attempt-dock";
-import { GradeButtons } from "./grade-buttons";
-import { RatingStrip } from "./rating-strip";
-import { RoundDone, SessionDone } from "./study-states";
-import { StudyScreen } from "./study-screen";
+import { AttemptDock } from "../components/attempt-dock";
+import { GradeButtons } from "../components/grade-buttons";
+import { RatingStrip } from "../components/rating-strip";
+import { RoundDone, SessionDone } from "../components/study-states";
+import { StudyScreen } from "../components/study-screen";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: noop }),
