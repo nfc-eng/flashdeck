@@ -37,7 +37,12 @@ function collect(dir, found) {
     if (skip.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) collect(full, found);
-    else if (extensions.has(path.extname(entry.name))) found.push(full);
+    else if (
+      extensions.has(path.extname(entry.name)) &&
+      entry.name !== "next-env.d.ts"
+    ) {
+      found.push(full);
+    }
   }
 }
 
