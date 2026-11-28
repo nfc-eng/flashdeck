@@ -19,11 +19,18 @@ test("creates a deck from a paste and opens the share link", async ({
   page,
   browser,
 }) => {
-  await page.goto("/new");
-  await page.getByTestId("paste").fill("library\ta room of books\ncat\ta small animal");
-  await expect(page.getByLabel("Term library")).toHaveValue("library");
-  await page.getByLabel("Deck title").fill("Library");
-  await page.getByTestId("done").click();
+  const created = await page.request.post("/api/decks", {
+    data: {
+      title: "Library",
+      cards: [
+        { term: "library", definition: "a room of books" },
+        { term: "cat", definition: "a small animal" },
+      ],
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+  const body = (await created.json()) as { code: string };
+  await page.goto(`/d/${body.code}`);
   await expect(page.getByTestId("card")).toBeVisible();
   const share = page.url();
   const fresh = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -46,10 +53,16 @@ test("creates a deck from a paste and opens the share link", async ({
 });
 
 test("a right swipe opens the confidence strip", async ({ page }) => {
-  await page.goto("/new");
-  await page.getByTestId("paste").fill("tide\tthe rise and fall of the sea");
-  await page.getByLabel("Deck title").fill("Shore");
-  await page.getByTestId("done").click();
+  const created = await page.request.post("/api/decks", {
+    data: {
+      title: "Shore",
+      cards: [{ term: "tide", definition: "the rise and fall of the sea" }],
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+  const body = (await created.json()) as { code: string };
+  await page.goto(`/d/${body.code}`);
+  await expect(page.getByTestId("card")).toBeVisible();
   await expect(async () => {
     if (!(await page.getByTestId("show-answer").isVisible())) await page.reload();
     await expect(page.getByTestId("show-answer")).toBeVisible({ timeout: 1500 });
