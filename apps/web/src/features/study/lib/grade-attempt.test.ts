@@ -56,7 +56,7 @@ describe("study helpers", () => {
 
   it("puts a miss back and restores it on undo", () => {
     const model = openModel([card], true, 15);
-    const next = advance(model, "left", null, true);
+    const next = advance(model, "left", true);
     expect(next.queue[0]?.id).toBe("1");
     const undone = undoModel(next);
     expect(undone.phase).toBe("attempt");
@@ -73,5 +73,19 @@ describe("study helpers", () => {
     expect(undone.attempt).toBe("");
     expect(undone.showAnswer).toBe(false);
     expect(undone.queue[0]?.id).toBe(card.id);
+  });
+
+  it("drops a miss note when the next card starts", () => {
+    const second = { ...card, id: "2", term: "Array plus array" };
+    const model = openModel([card, second], true, 15);
+    const rated = commitAttempt(
+      { ...model, phase: "rate", attempt: "nope" },
+      "left",
+      "You were sure, and the answer was different. This card comes back in a few cards.",
+    );
+    expect(rated.note).toContain("sure");
+    const next = advance(rated, "left", true);
+    expect(next.note).toBeNull();
+    expect(next.queue[0]?.id).toBe("2");
   });
 });

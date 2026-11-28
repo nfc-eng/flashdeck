@@ -20,6 +20,7 @@ vi.mock("next/link", () => ({
 
 import { AddCardForm } from "../components/add-card-form";
 import { CollectionScreen } from "../components/collection-screen";
+import { HomeScreen } from "../components/home-screen";
 import { ImportForm } from "../components/import-form";
 import { NameForm } from "../components/name-form";
 
@@ -72,3 +73,45 @@ describe("collection screens", () => {
     expect(imported).toContain("Add cards");
   });
 });
+
+describe("home screen", () => {
+  it("keeps an empty collection list honest and parks the sample below it", () => {
+    const html = renderToStaticMarkup(createElement(HomeScreen, { collections: [] }));
+    expect(html).toContain("No collections yet.");
+    expect(html).toContain("Try a sample");
+    expect(html).toContain("JavaScript gotchas");
+    expect(html).toContain("Recall rates");
+    const yours = section(html, "your-collections");
+    const samples = section(html, "sample-decks");
+    expect(yours).toContain("No collections yet.");
+    expect(yours).not.toContain("JavaScript gotchas");
+    expect(samples).toContain("Try a sample");
+    expect(samples).toContain("JavaScript gotchas");
+  });
+
+  it("lists a real collection apart from the sample deck", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeScreen, {
+        collections: [
+          { id: "sample", title: "JavaScript gotchas", cards: 24, due: 3 },
+          { id: "mine", title: "Spanish verbs", cards: 4, due: 1 },
+        ],
+      }),
+    );
+    const yours = section(html, "your-collections");
+    const samples = section(html, "sample-decks");
+    expect(yours).toContain("Spanish verbs");
+    expect(yours).not.toContain("JavaScript gotchas");
+    expect(yours).not.toContain("No collections yet.");
+    expect(samples).toContain("JavaScript gotchas");
+    expect(samples).toContain("/c/sample");
+    expect(yours).toContain("/c/mine");
+  });
+});
+
+function section(html: string, testId: string): string {
+  const start = html.indexOf(`data-testid="${testId}"`);
+  if (start < 0) return "";
+  const end = html.indexOf("</section>", start);
+  return end < 0 ? "" : html.slice(start, end);
+}
