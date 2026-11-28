@@ -12,6 +12,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - When production smoke fails on a main deploy, a revert pull request is opened for that commit. You merge it yourself.
 - If Actions cannot open that pull request, the revert branch stays and the smoke issue links the compare page.
 - You can preview a paste of JSON, CSV, or front-and-back lines before it is saved. A header row named front/back, term/definition, or question/answer is skipped.
+- New deck uses that preview. A header row is not saved, a JSON array stays a list of cards, and a skipped row is a count with no row text.
 
 ## [0.1.0] - 2026-11-28
 
