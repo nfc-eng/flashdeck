@@ -1,7 +1,9 @@
 name: prod-smoke
 
+# Vercel posts a commit status, not a GitHub deployment. The inspector URL in
+# target_url is not the app, so the smoke uses the production alias.
 on:
-  deployment_status:
+  status:
   workflow_dispatch:
     inputs:
       base_url:
@@ -16,39 +18,51 @@ jobs:
   smoke:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.deployment_status.state == 'success' &&
-       startsWith(github.event.deployment_status.environment, 'Production'))
+      (github.event.context == 'Vercel' &&
+       github.event.state == 'success' &&
+       github.event.description == 'Deployment has completed')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
       issues: write
     env:
-      BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.inputs.base_url || 'https://flashdeck-nfc-engs-projects.vercel.app' }}
+      BASE_URL: ${{ github.event.inputs.base_url || 'https://flashdeck-nfc-engs-projects.vercel.app' }}
       SMOKE_DIR: ${{ github.workspace }}/smoke-out
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+      - id: gate
+        run: node scripts/ci/should-prod-smoke.mjs
       - uses: pnpm/action-setup@v4
+        if: steps.gate.outputs.smoke == 'true'
         with:
           version: 10.24.0
       - uses: actions/setup-node@v4
+        if: steps.gate.outputs.smoke == 'true'
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - if: steps.gate.outputs.smoke == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.gate.outputs.smoke == 'true'
+        run: pnpm exec playwright install --with-deps chromium
       - id: flow
+        if: steps.gate.outputs.smoke == 'true'
         continue-on-error: true
         run: pnpm exec playwright test -c e2e/playwright.config.ts
       - id: phones
+        if: steps.gate.outputs.smoke == 'true'
         continue-on-error: true
         run: pnpm exec playwright test -c e2e/playwright.phone.config.ts
-      - if: steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure'
+      - if: steps.gate.outputs.smoke == 'true' && (steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           FLOW_FAILED: ${{ steps.flow.outcome == 'failure' }}
           PHONES_FAILED: ${{ steps.phones.outcome == 'failure' }}
         run: node scripts/ci/open-prod-issue.mjs
-      - if: steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure'
+      - if: steps.gate.outputs.smoke == 'true' && (steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure')
         run: exit 1
