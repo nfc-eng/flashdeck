@@ -54,6 +54,28 @@ body {
   min-width: 0;
 }
 
+@layer base {
+  :where(main *) {
+    min-width: 0;
+  }
+
+  :where(h1, h2, h3, p, li, a, button, label) {
+    overflow-wrap: anywhere;
+  }
+
+  :where(a, button) {
+    white-space: normal;
+  }
+
+  :where(textarea, [data-snippet]) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
 .dock {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
@@ -69,13 +91,6 @@ body {
 
 .card-motion {
   transition: opacity var(--duration-fade) var(--ease-card);
-}
-
-[data-snippet] {
-  min-width: 0;
-  overflow-x: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .hljs-keyword,

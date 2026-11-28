@@ -33,11 +33,11 @@ export default async function HomePage() {
                 data-tap
                 className="block min-h-12 border border-ink bg-card px-3 py-3 text-base"
               >
-                <span className="block">{collection.title}</span>
-                <span className="block text-muted">
+                <p className="m-0 block">{collection.title}</p>
+                <p className="m-0 block text-muted">
                   {collection.cards === 1 ? "1 card" : `${collection.cards} cards`},{" "}
                   {collection.due} due
-                </span>
+                </p>
               </Link>
             </li>
           ))}
