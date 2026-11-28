@@ -1,0 +1,17 @@
+pre-commit:
+  commands:
+    oxlint:
+      glob: "*.{ts,tsx,js,mjs}"
+      run: pnpm exec oxlint --max-warnings 0 {staged_files}
+    comments:
+      glob: "*.{ts,tsx,js,mjs}"
+      run: node scripts/check-comments.mjs {staged_files}
+    layout:
+      run: node scripts/check-layout.mjs
+    boundaries:
+      run: node scripts/check-boundaries.mjs
+    typecheck:
+      run: pnpm typecheck
+    prettier:
+      glob: "*.{ts,tsx,js,mjs,json,css,md}"
+      run: pnpm exec prettier --check {staged_files}

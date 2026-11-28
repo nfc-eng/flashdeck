@@ -1,0 +1,15 @@
+services:
+  flashdeck:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      AUTH_SECRET: change-me
+      DATABASE_URL: file:/data/flashdeck.db
+      FLASHDECK_MODE: selfhost
+      BILLING_ENABLED: "false"
+    volumes:
+      - flashdeck-data:/data
+
+volumes:
+  flashdeck-data:
