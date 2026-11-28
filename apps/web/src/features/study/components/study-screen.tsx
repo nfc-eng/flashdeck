@@ -3,16 +3,26 @@
 import Link from "next/link";
 
 import { useCardSwipe } from "../hooks/use-card-swipe";
-import { useOfflineSync } from "../hooks/use-offline-sync";
+import { useReviewGate } from "../hooks/use-offline-sync";
 import { useStudy } from "../hooks/use-study";
 import { androidPulse } from "../lib/haptics";
+import { withoutAcked } from "../lib/offline";
 import { CardStage } from "./card-stage";
 import { Dock } from "./dock";
 import { ShareLink } from "./share-link";
 import type { StudyBundle } from "../lib/types";
 
 export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
-  useOfflineSync();
+  const gate = useReviewGate();
+  if (!gate.ready) return <main className="study-grid" />;
+  return (
+    <StudySession
+      bundle={{ ...bundle, cards: withoutAcked(bundle.cards, gate.cardIds) }}
+    />
+  );
+}
+
+function StudySession({ bundle }: { bundle: StudyBundle }) {
   const study = useStudy(bundle);
   const swipe = useCardSwipe(study.model.phase === "answer", study.swipe, androidPulse);
   const count = `${bundle.cards.length - study.model.queue.length + 1} of ${bundle.cards.length}`;

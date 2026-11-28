@@ -8,7 +8,8 @@ import { advance, rateLocked, undoModel } from "../lib/advance";
 import { faceFor, type Face } from "../lib/face";
 import { gradeAttempt, gradeReview } from "../lib/grade-attempt";
 import { openModel, type Model } from "../lib/machine";
-import { remember, type ReviewPayload } from "../lib/offline";
+import { remember } from "./review-persist";
+import type { ReviewPayload } from "../lib/offline";
 import type { StudyBundle, StudyCard } from "../lib/types";
 
 type Logged = { clientEventId: string; cardId: string; deckId: string };

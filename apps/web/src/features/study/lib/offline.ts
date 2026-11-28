@@ -40,6 +40,71 @@ export function memoryQueue(): ReviewQueue {
 export type PostResult = "sent" | "retry" | "hold";
 
 const REVIEW_RETRY_MS = 1000;
+const STASH_KEY = "flashdeck-reviews";
+const ACK_KEY = "flashdeck-acked";
+
+type StashStore = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+};
+
+export function readStash(storage: StashStore | undefined): ReviewPayload[] {
+  if (!storage) return [];
+  try {
+    const raw = storage.getItem(STASH_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as ReviewPayload[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function stashPayload(
+  rows: ReviewPayload[],
+  payload: ReviewPayload,
+): ReviewPayload[] {
+  if (rows.some((row) => row.clientEventId === payload.clientEventId)) return rows;
+  return [...rows, payload];
+}
+
+export function readAcked(storage: StashStore | undefined): string[] {
+  if (!storage) return [];
+  try {
+    const raw = storage.getItem(ACK_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberAcked(
+  storage: StashStore | undefined,
+  cardIds: string[],
+): void {
+  if (!storage || cardIds.length === 0) return;
+  const next = [...new Set([...readAcked(storage), ...cardIds])];
+  storage.setItem(ACK_KEY, JSON.stringify(next));
+}
+
+export function withoutAcked<T extends { id: string }>(
+  cards: T[],
+  cardIds: string[],
+): T[] {
+  if (cardIds.length === 0) return cards;
+  const drop = new Set(cardIds);
+  return cards.filter((card) => !drop.has(card.id));
+}
+
+export function keepaliveInit(body: string): RequestInit {
+  return {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body,
+    keepalive: true,
+  };
+}
 
 /** 429 retries later. Any other failure stays queued until the browser is online. */
 export function postResult(status: number): PostResult {
@@ -88,38 +153,7 @@ export function createRetryScheduler(
   };
 }
 
-const browser = browserQueue();
-const armRetry = createRetryScheduler((delayMs, run) => {
-  setTimeout(run, delayMs);
-});
-
-export async function remember(payload: ReviewPayload): Promise<void> {
-  await browser.put(payload);
-  await flushBrowserQueue();
-}
-
-export async function flushBrowserQueue(): Promise<void> {
-  const result = await flushQueue(browser, send);
-  if (!result.retry) return;
-  armRetry(() => {
-    void flushBrowserQueue();
-  });
-}
-
-async function send(body: string): Promise<PostResult> {
-  try {
-    const response = await fetch("/api/reviews", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body,
-    });
-    return postResult(response.status);
-  } catch {
-    return "hold";
-  }
-}
-
-function browserQueue(): ReviewQueue {
+export function openReviewQueue(): ReviewQueue {
   if (typeof indexedDB === "undefined") return memoryQueue();
   return {
     async put(payload) {

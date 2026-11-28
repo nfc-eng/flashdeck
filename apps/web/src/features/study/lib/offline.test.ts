@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 
+import { sendStashKeepalive } from "../hooks/review-persist";
+
 import {
   createRetryScheduler,
   flushAndRetry,
   flushQueue,
   memoryQueue,
   postResult,
+  readAcked,
+  readStash,
+  rememberAcked,
+  stashPayload,
+  withoutAcked,
   type ReviewPayload,
 } from "./offline";
 
@@ -94,4 +101,49 @@ describe("offline review queue", () => {
     schedule(ignoreRetry);
     expect(waits).toEqual([1000]);
   });
+
+  it("given a right swipe was acknowledged, when the stash is already empty, then the card id is still hidden", () => {
+    const storage = memoryStorage();
+    rememberAcked(storage, ["card-1"]);
+    expect(readAcked(storage)).toEqual(["card-1"]);
+    expect(
+      withoutAcked([{ id: "card-1" }, { id: "card-2" }], readAcked(storage)),
+    ).toEqual([{ id: "card-2" }]);
+  });
+
+  it("given a rating, when it is stashed, then a reload can read it before the post returns", () => {
+    const storage = memoryStorage();
+    const saved = stashPayload(readStash(storage), payload);
+    storage.setItem("flashdeck-reviews", JSON.stringify(saved));
+    expect(readStash(storage).map((row) => row.clientEventId)).toEqual(["offline-1"]);
+    expect(withoutAcked([{ id: "card-1" }, { id: "card-2" }], ["card-1"])).toEqual([
+      { id: "card-2" },
+    ]);
+  });
+
+  it("given a stashed rating, when the page hides, then the post uses keepalive", () => {
+    const bodies: RequestInit[] = [];
+    sendStashKeepalive(
+      (url, init) => {
+        bodies.push(init ?? {});
+        return Promise.resolve(new Response(null, { status: 200 }));
+      },
+      [payload],
+    );
+    expect(bodies[0]?.keepalive).toBe(true);
+    expect(String(bodies[0]?.body)).toContain("offline-1");
+  });
 });
+
+function memoryStorage(): {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+} {
+  const rows = new Map<string, string>();
+  return {
+    getItem: (key) => rows.get(key) ?? null,
+    setItem: (key, value) => {
+      rows.set(key, value);
+    },
+  };
+}
