@@ -80,7 +80,8 @@ describe("collection screens", () => {
     expect(card).toContain("Save and add another");
     expect(card).toContain("Front");
     expect(card).toContain("Back");
-    expect(imported).toContain("Paste JSON, CSV, or front - back lines");
+    expect(imported).toContain("Paste JSON, CSV, or front, back lines");
+    expect(imported).not.toContain("front - back");
     expect(imported).toContain("Choose a file");
     expect(imported).toContain("Add cards");
   });
@@ -93,6 +94,9 @@ describe("home screen", () => {
     expect(html).toContain("Try a sample");
     expect(html).toContain("JavaScript gotchas");
     expect(html).toContain("Recall rates");
+    expect(html).not.toContain("Nothing due");
+    expect(html).not.toContain("0 due");
+    expect(html).not.toContain("None");
     const yours = section(html, "your-collections");
     const samples = section(html, "sample-decks");
     expect(yours).toContain("No collections yet.");
@@ -105,8 +109,8 @@ describe("home screen", () => {
     const html = renderToStaticMarkup(
       createElement(HomeScreen, {
         collections: [
-          { id: "sample", title: "JavaScript gotchas", cards: 24, due: 3 },
-          { id: "mine", title: "Spanish verbs", cards: 4, due: 1 },
+          { id: "sample", title: "JavaScript gotchas", cards: 24, due: 3, queued: 6 },
+          { id: "mine", title: "Spanish verbs", cards: 4, due: 1, queued: 1 },
         ],
       }),
     );
@@ -118,6 +122,27 @@ describe("home screen", () => {
     expect(samples).toContain("JavaScript gotchas");
     expect(samples).toContain("/c/sample");
     expect(yours).toContain("/c/mine");
+    expect(html).toContain("7 to study");
+    expect(yours).toContain("1 to study");
+    expect(samples).toContain("6 to study");
+    expect(html).not.toContain("0 due");
+    expect(html).not.toContain("None");
+  });
+
+  it("says the day is done only when every collection is caught up", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeScreen, {
+        collections: [
+          { id: "mine", title: "Spanish verbs", cards: 4, due: 0, queued: 0 },
+        ],
+      }),
+    );
+    expect(html).toContain("Nothing due");
+    expect(html).toContain("Cards come back on their schedule.");
+    expect(html).toContain("Done for today");
+    expect(html).not.toContain("0 due");
+    expect(html).not.toContain(">None<");
+    expect(html).not.toContain("to study");
   });
 });
 

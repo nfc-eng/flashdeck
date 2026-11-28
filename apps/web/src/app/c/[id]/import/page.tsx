@@ -13,11 +13,11 @@ export default async function ImportPage(props: { params: Promise<{ id: string }
       <Link
         href={`/c/${view.id}`}
         data-tap
-        className="flex min-h-12 items-center text-base"
+        className="inline-flex min-h-12 items-center text-base font-semibold text-accent underline underline-offset-4 decoration-2"
       >
         Back to collection
       </Link>
-      <h1 className="font-serif text-3xl">Import</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Import</h1>
       <p className="text-base text-muted">{view.title}</p>
       <ImportForm collectionId={view.id} />
     </main>

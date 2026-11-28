@@ -7,7 +7,7 @@ export function RatesTable(props: {
 }) {
   return (
     <table className="w-full border-collapse text-start text-base">
-      <caption className="mb-3 text-start font-serif text-2xl">
+      <caption className="mb-3 text-start font-display text-2xl font-semibold">
         Recall by review type
       </caption>
       <thead>

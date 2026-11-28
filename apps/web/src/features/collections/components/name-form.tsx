@@ -36,7 +36,8 @@ export function NameForm() {
           required
           autoComplete="off"
           enterKeyHint="done"
-          className="min-h-12 border border-ink bg-card px-3 text-base"
+          placeholder="e.g. Spanish, week 3"
+          className="min-h-12 border-2 border-ink bg-card px-3 text-base placeholder:text-muted"
         />
       </label>
       {error ? (
@@ -47,7 +48,7 @@ export function NameForm() {
       <button
         type="submit"
         data-tap
-        className="flex min-h-12 items-center justify-center bg-ink px-4 text-base text-card"
+        className="inline-flex min-h-14 items-center bg-ink px-4 text-start text-base font-semibold text-card"
       >
         Create
       </button>

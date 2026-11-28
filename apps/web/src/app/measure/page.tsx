@@ -18,16 +18,24 @@ export default async function MeasurePage(props: {
   const all = admin ? summarize(await gradesForAll(db)) : null;
   return (
     <main className="mx-auto grid max-w-xl gap-8 p-4">
-      <Link href="/" data-tap className="flex min-h-12 items-center text-base">
+      <Link
+        href="/"
+        data-tap
+        className="inline-flex min-h-12 items-center text-base font-semibold text-accent underline underline-offset-4 decoration-2"
+      >
         Collections
       </Link>
       <section>
-        <h1 className="mb-3 font-serif text-3xl">My stats</h1>
+        <h1 className="mb-3 font-display text-2xl font-semibold tracking-tight">
+          My stats
+        </h1>
         <RatesTable holdout={mine.holdout} variant={mine.variant} kinds={mine.kinds} />
       </section>
       {all ? (
         <section>
-          <h2 className="mb-3 font-serif text-2xl">All learners</h2>
+          <h2 className="mb-3 font-display text-2xl font-semibold tracking-tight">
+            All learners
+          </h2>
           <RatesTable holdout={all.holdout} variant={all.variant} kinds={all.kinds} />
         </section>
       ) : (

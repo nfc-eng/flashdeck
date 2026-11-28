@@ -49,14 +49,14 @@ export function AddCardForm({ collectionId }: { collectionId: string }) {
         type="submit"
         data-tap
         data-testid="save-card"
-        className="flex min-h-12 items-center justify-center bg-ink px-4 text-base text-card"
+        className="inline-flex min-h-14 items-center bg-ink px-4 text-start text-base font-semibold text-card"
       >
         Save and add another
       </button>
       <Link
         href={`/c/${collectionId}`}
         data-tap
-        className="flex min-h-12 items-center text-base"
+        className="inline-flex min-h-12 items-center text-base font-semibold text-accent underline underline-offset-4 decoration-2"
       >
         Back to collection
       </Link>
@@ -89,7 +89,7 @@ function FaceField(props: {
         required
         autoComplete="off"
         enterKeyHint={props.enterKeyHint}
-        className="min-h-12 border border-ink bg-card px-3 text-base"
+        className="min-h-12 border-2 border-ink bg-card px-3 text-base placeholder:text-muted"
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
           event.preventDefault();

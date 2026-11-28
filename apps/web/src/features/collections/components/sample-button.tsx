@@ -10,7 +10,7 @@ export function SampleButton() {
     <button
       type="button"
       data-tap
-      className="min-h-12 border border-ink bg-card text-base"
+      className="min-h-14 border-2 border-ink bg-card px-4 text-start text-base font-semibold"
       disabled={pending}
       onClick={() => {
         setPending(true);
@@ -22,7 +22,10 @@ export function SampleButton() {
           .finally(() => setPending(false));
       }}
     >
-      JavaScript gotchas
+      <span className="block">JavaScript gotchas</span>
+      <span className="block text-sm font-normal text-muted">
+        JavaScript gotchas to try the app
+      </span>
     </button>
   );
 }

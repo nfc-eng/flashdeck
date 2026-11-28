@@ -3,9 +3,9 @@ import Link from "next/link";
 import type { CollectionView } from "@/server/collections/read";
 
 const primary =
-  "flex min-h-12 items-center justify-center bg-ink px-4 text-base text-card";
+  "inline-flex min-h-14 items-center bg-ink px-4 text-start text-base font-semibold text-card";
 const secondary =
-  "flex min-h-12 items-center justify-center border border-ink px-4 text-base";
+  "inline-flex min-h-14 items-center border-2 border-ink px-4 text-start text-base font-semibold";
 
 export function CollectionScreen({ view }: { view: CollectionView }) {
   const hasCards = view.cards.length > 0;
@@ -13,10 +13,16 @@ export function CollectionScreen({ view }: { view: CollectionView }) {
   return (
     <main className="mx-auto grid max-w-xl gap-6 p-4 pb-28">
       <header className="grid gap-2">
-        <Link href="/" data-tap className="flex min-h-12 items-center text-base">
+        <Link
+          href="/"
+          data-tap
+          className="inline-flex min-h-12 items-center text-base font-semibold text-accent underline underline-offset-4 decoration-2"
+        >
           Collections
         </Link>
-        <h1 className="font-serif text-4xl">{view.title}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          {view.title}
+        </h1>
         <p className="text-base text-muted" data-testid="collection-counts">
           {cardCount(view.count)}, {view.due} due
         </p>
@@ -60,7 +66,7 @@ function CardList({ cards }: { cards: CollectionView["cards"] }) {
   return (
     <ul className="grid gap-3" data-testid="card-list">
       {cards.map((card) => (
-        <li key={card.id} className="border border-ink bg-card px-3 py-3">
+        <li key={card.id} className="border-t-2 border-ink py-3">
           <p className="text-base">{card.front}</p>
           <p className="text-base text-muted">{card.back}</p>
         </li>
