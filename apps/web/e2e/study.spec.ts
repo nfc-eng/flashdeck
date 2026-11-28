@@ -30,18 +30,14 @@ test("opens a shared collection in a fresh browser", async ({ page, browser }) =
   const share = page.url();
   const fresh = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const visitor = await fresh.newPage();
-  await visitor.goto(share);
+  await visitor.goto(`${share}?face=pick-one`);
   const card = visitor.getByTestId("card");
   await expect(card).toBeVisible();
   await expect(card).toContainText(/library|room|cat|animal/iu);
+  await expect(visitor.getByTestId("choice").first()).toBeVisible();
   await rateOnce(visitor);
-  const undo = visitor.getByTestId("undo");
-  const next = visitor.getByTestId("next-card");
-  await expect(async () => {
-    if (!(await undo.isEnabled()) && (await next.isVisible())) await next.click();
-    await expect(undo).toBeEnabled({ timeout: 500 });
-  }).toPass();
-  await undo.click();
+  await expect(visitor.getByTestId("undo")).toBeEnabled();
+  await visitor.getByTestId("undo").click();
   await expect(card).toBeVisible();
   await expect(visitor.getByTestId("share")).toBeVisible();
   await fresh.close();
