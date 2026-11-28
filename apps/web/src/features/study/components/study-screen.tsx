@@ -12,11 +12,15 @@ import { SessionEnd } from "./session-end";
 import { ShareLink } from "./share-link";
 import type { StudyBundle } from "../lib/types";
 
+export function progressLabel(reviewed: number, queued: number): string {
+  return `${reviewed + 1} of ${reviewed + queued}`;
+}
+
 export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
   useOfflineSync();
   const study = useStudy(bundle);
   const swipe = useCardSwipe(study.model.phase === "answer", study.swipe, androidPulse);
-  const count = `${bundle.cards.length - study.model.queue.length + 1} of ${bundle.cards.length}`;
+  const count = progressLabel(study.model.reviewed, study.model.queue.length);
   if (!study.card || !study.face || study.model.phase === "done") {
     return (
       <SessionEnd
@@ -47,16 +51,11 @@ function StudyPlay(props: {
   const { bundle, study, swipe, count } = props;
   const card = study.card;
   const face = study.face;
-  if (!card || !face) return null;
+  const { phase } = study.model;
+  if (!card || !face || phase === "done" || phase === "summary") return null;
   return (
     <main className="study-grid">
-      <header className="flex items-center justify-between px-4 py-3">
-        <Link href="/" className="min-h-12 min-w-12 content-center text-base">
-          Close
-        </Link>
-        <p aria-live="polite">{count}</p>
-        <ShareLink url={bundle.shareUrl} title={bundle.title} />
-      </header>
+      <StudyBar count={count} shareUrl={bundle.shareUrl} title={bundle.title} />
       <div
         data-testid="stage"
         className="min-h-0"
@@ -68,7 +67,7 @@ function StudyPlay(props: {
         <CardStage
           face={face}
           showAnswer={answerVisible(
-            study.model.phase,
+            phase,
             study.model.showAnswer,
             study.model.pendingSwipe,
           )}
@@ -79,7 +78,7 @@ function StudyPlay(props: {
         />
       </div>
       <Dock
-        phase={study.model.phase as "ask" | "answer" | "attempt" | "rate" | "feedback"}
+        phase={phase}
         face={face}
         attempt={study.model.attempt}
         gaps={["10 min", "1 day", "3 days", "6 days", "2 wk"]}
@@ -96,6 +95,18 @@ function StudyPlay(props: {
         onNext={study.next}
       />
     </main>
+  );
+}
+
+function StudyBar(props: { count: string; shareUrl: string; title: string }) {
+  return (
+    <header className="flex items-center justify-between px-4 py-3">
+      <Link href="/" className="min-h-12 min-w-12 content-center text-base">
+        Close
+      </Link>
+      <p aria-live="polite">{props.count}</p>
+      <ShareLink url={props.shareUrl} title={props.title} />
+    </header>
   );
 }
 

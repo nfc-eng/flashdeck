@@ -71,6 +71,24 @@ test("a right swipe opens the confidence strip", async ({ page }) => {
   await expect(page.getByTestId("confidence-4")).toBeVisible();
 });
 
+test("a requeued miss moves the counter to 2 of 3", async ({ page }) => {
+  const created = await page.request.post("/api/collections", {
+    data: { title: "Count" },
+  });
+  expect(created.ok()).toBeTruthy();
+  const body = (await created.json()) as { id: string };
+  const imported = await page.request.post(`/api/collections/${body.id}/import`, {
+    data: { text: "tide - the sea\ncat - a small animal" },
+  });
+  expect(imported.ok()).toBeTruthy();
+  await page.goto(`/study/${body.id}?face=original`);
+  await expect(page.getByText("1 of 2", { exact: true })).toBeVisible();
+  await page.getByTestId("show-answer").click();
+  await page.getByTestId("miss").click();
+  await page.getByTestId("confidence-4").click();
+  await expect(page.getByText("2 of 3", { exact: true })).toBeVisible();
+});
+
 async function rateOnce(page: Page) {
   const confidence = page.getByTestId("confidence-4");
   await expect(async () => {
