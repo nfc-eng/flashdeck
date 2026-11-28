@@ -2,6 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 
 // A clipped descendant counts only up to its scrollport. Half a pixel is rounding.
 const widths = [320, 360, 390, 430] as const;
+const term = "P".repeat(64);
+const kept = "K".repeat(60);
+const answer = "A".repeat(72);
+const title = "T".repeat(64);
+const typed = "Q".repeat(64);
 
 test.describe("mobile study width", () => {
   test.describe.configure({ timeout: 180_000 });
@@ -40,6 +45,22 @@ test.describe("mobile study width", () => {
   }
 });
 
+test.describe("long text on every face", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  for (const width of [390, 430] as const) {
+    test(`wraps at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 932 });
+      const deck = await longDeck(page);
+      await page.goto("/");
+      await expect(page.getByTitle(title)).toBeVisible();
+      await expectWithin(page);
+      await visitFaces(page, deck);
+      await typeLong(page, typed);
+    });
+  }
+});
+
 async function openDecimal(page: Page): Promise<void> {
   const seeded = await page.request.post("/api/seed");
   expect(seeded.ok()).toBeTruthy();
@@ -56,8 +77,9 @@ async function openDecimal(page: Page): Promise<void> {
 async function seekDecimal(page: Page): Promise<boolean> {
   for (let step = 0; step < 24; step += 1) {
     const heading = page.locator("[data-card] h1");
-    const title = (await heading.count()) > 0 ? (await heading.innerText()).trim() : "";
-    if (title === "Decimal equality") return true;
+    const titleText =
+      (await heading.count()) > 0 ? (await heading.innerText()).trim() : "";
+    if (titleText === "Decimal equality") return true;
     if (!(await skipCard(page))) return false;
   }
   return false;
@@ -131,17 +153,82 @@ async function lockWrong(page: Page): Promise<void> {
 }
 
 async function textDeck(page: Page): Promise<string> {
-  await page.goto("/new");
-  await page.getByTestId("paste").fill("library\ta room of books\ncat\ta small animal");
-  await page.getByLabel("Deck title").fill("Animals");
-  await page.getByTestId("done").click();
-  await expect(page.getByTestId("card")).toBeVisible();
-  return page.url().split("?")[0] ?? page.url();
+  return studyDeck(page, "Animals", "library\ta room of books\ncat\ta small animal");
+}
+
+async function longDeck(page: Page): Promise<string> {
+  const first = `${term}1\t${kept}1 ${answer}1`;
+  const second = `${term}2\t${kept}2 ${answer}2`;
+  return studyDeck(page, title, `${first}\n${second}`);
+}
+
+async function studyDeck(page: Page, name: string, text: string): Promise<string> {
+  const created = await page.request.post("/api/collections", {
+    data: { title: name },
+  });
+  expect(created.ok()).toBeTruthy();
+  const body = (await created.json()) as { id: string };
+  const imported = await page.request.post(`/api/collections/${body.id}/import`, {
+    data: { text },
+  });
+  expect(imported.ok()).toBeTruthy();
+  return `/study/${body.id}`;
 }
 
 async function openFace(page: Page, deck: string, face: string): Promise<void> {
   await page.goto(`${deck}?face=${face}`);
   await expect(page.getByTestId("card")).toBeVisible();
+}
+
+async function visitFaces(page: Page, deck: string): Promise<void> {
+  await openWrapped(page, deck, "original", term);
+  await revealWrapped(page, answer);
+  await openWrapped(page, deck, "reverse", answer);
+  await revealWrapped(page, term);
+  await openWrapped(page, deck, "cloze", kept);
+  await revealWrapped(page, answer);
+  await openWrapped(page, deck, "pick-one", answer);
+}
+
+async function openWrapped(page: Page, deck: string, face: string, needle: string) {
+  await page.goto(`${deck}?face=${face}`);
+  await expect(page.getByTestId("card")).toBeVisible();
+  await expectWrapped(page, needle);
+}
+
+async function revealWrapped(page: Page, needle: string): Promise<void> {
+  await page.getByTestId("show-answer").click();
+  await expectWrapped(page, needle);
+}
+
+async function typeLong(page: Page, needle: string): Promise<void> {
+  const seeded = await page.request.post("/api/seed");
+  expect(seeded.ok()).toBeTruthy();
+  const body = (await seeded.json()) as { deckId?: string };
+  if (!body.deckId) throw new Error("seed missing");
+  await page.goto(`/study/${body.deckId}?face=predict-output`);
+  await expect(page.getByTestId("prediction")).toBeVisible();
+  await page.getByTestId("prediction").fill(needle);
+  await expectWrapped(page, needle);
+}
+
+async function expectWrapped(page: Page, needle: string): Promise<void> {
+  await expectWithin(page);
+  const clipped = await page.evaluate(holds, needle);
+  expect(clipped).toBe("");
+}
+
+function holds(needle: string): string {
+  const nodes = Array.from(document.querySelectorAll("h1, p, button, pre, textarea"));
+  const found = nodes.filter((el) => {
+    const text = el instanceof HTMLTextAreaElement ? el.value : (el.textContent ?? "");
+    return text.includes(needle);
+  });
+  if (found.length === 0) return "missing text";
+  for (const el of found) {
+    if (el.scrollWidth > el.clientWidth + 1) return "clipped";
+  }
+  return "";
 }
 
 async function expectWithin(page: Page): Promise<void> {

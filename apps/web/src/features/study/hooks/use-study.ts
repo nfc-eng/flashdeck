@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 
 import type { Confidence } from "@flashdeck/srs";
 
-import { advance, undoModel } from "../lib/advance";
+import { advance, commitAttempt, undoModel } from "../lib/advance";
 import { faceFor, type Face } from "../lib/face";
 import { gradeAttempt, gradeReview } from "../lib/grade-attempt";
 import { openModel, type Model } from "../lib/machine";
@@ -101,9 +101,7 @@ function applyRate(
     swipe === "left" && confidence >= 3
       ? "You were sure, and the answer was different. This card comes back in a few cards."
       : null;
-  if (model.pendingSwipe === null) {
-    return { ...model, showAnswer: true, phase: "feedback", pendingSwipe: swipe, note };
-  }
+  if (model.pendingSwipe === null) return commitAttempt(model, swipe, note);
   return advance({ ...model, pendingSwipe: swipe }, swipe, note, false);
 }
 
