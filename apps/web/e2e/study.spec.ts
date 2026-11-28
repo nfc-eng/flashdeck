@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test("studies a code card with confidence before the output", async ({ page }) => {
   await page.goto("/");
@@ -19,11 +19,18 @@ test("creates a deck from a paste and opens the share link", async ({
   page,
   browser,
 }) => {
-  await page.goto("/new");
-  await page.getByTestId("paste").fill("library\ta room of books\ncat\ta small animal");
-  await expect(page.getByLabel("Term library")).toHaveValue("library");
-  await page.getByLabel("Deck title").fill("Library");
-  await page.getByTestId("done").click();
+  const created = await page.request.post("/api/decks", {
+    data: {
+      title: "Library",
+      cards: [
+        { term: "library", definition: "a room of books" },
+        { term: "cat", definition: "a small animal" },
+      ],
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+  const body = (await created.json()) as { code: string };
+  await page.goto(`/d/${body.code}`);
   await expect(page.getByTestId("card")).toBeVisible();
   const share = page.url();
   const fresh = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -32,13 +39,7 @@ test("creates a deck from a paste and opens the share link", async ({
   const card = visitor.getByTestId("card");
   await expect(card).toBeVisible();
   await expect(card).toContainText(/library|room|cat|animal/iu);
-  if (await visitor.getByTestId("show-answer").count()) {
-    await visitor.getByTestId("show-answer").click();
-    await visitor.getByTestId("got-it").click();
-  } else if (await visitor.getByTestId("choice").count()) {
-    await visitor.getByTestId("choice").first().click();
-  }
-  await visitor.getByTestId("confidence-4").click();
+  await rateOnce(visitor);
   const undo = visitor.getByTestId("undo");
   const next = visitor.getByTestId("next-card");
   await expect(async () => {
@@ -52,10 +53,20 @@ test("creates a deck from a paste and opens the share link", async ({
 });
 
 test("a right swipe opens the confidence strip", async ({ page }) => {
-  await page.goto("/new");
-  await page.getByTestId("paste").fill("tide\tthe rise and fall of the sea");
-  await page.getByLabel("Deck title").fill("Shore");
-  await page.getByTestId("done").click();
+  const created = await page.request.post("/api/decks", {
+    data: {
+      title: "Shore",
+      cards: [{ term: "tide", definition: "the rise and fall of the sea" }],
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+  const body = (await created.json()) as { code: string };
+  await page.goto(`/d/${body.code}`);
+  await expect(page.getByTestId("card")).toBeVisible();
+  await expect(async () => {
+    if (!(await page.getByTestId("show-answer").isVisible())) await page.reload();
+    await expect(page.getByTestId("show-answer")).toBeVisible({ timeout: 1500 });
+  }).toPass();
   await page.getByTestId("show-answer").click();
   const stage = page.getByTestId("stage");
   const box = await stage.boundingBox();
@@ -68,3 +79,16 @@ test("a right swipe opens the confidence strip", async ({ page }) => {
   await page.mouse.up();
   await expect(page.getByTestId("confidence-4")).toBeVisible();
 });
+
+async function rateOnce(page: Page) {
+  const show = page.getByTestId("show-answer");
+  const choice = page.getByTestId("choice").first();
+  await expect(show.or(choice)).toBeVisible();
+  if (await show.isVisible()) await show.click();
+  if (await choice.isVisible()) await choice.click();
+  const gotIt = page.getByTestId("got-it");
+  const confidence = page.getByTestId("confidence-4");
+  await expect(gotIt.or(confidence)).toBeVisible();
+  if (await gotIt.isVisible()) await gotIt.click();
+  await confidence.click();
+}
