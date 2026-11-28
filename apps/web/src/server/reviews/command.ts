@@ -1,0 +1,20 @@
+export type ReviewCommand = {
+  clientEventId: string;
+  cardId: string;
+  deckId: string;
+  userId: string | null;
+  deviceId: string;
+  ownerKey: string;
+  now: number;
+  swipe: "left" | "right";
+  confidence: 1 | 2 | 3 | 4 | 5;
+  mode: string;
+  elapsedMs: number;
+  variantId: string | null;
+  variantKind: string | null;
+  confidencePhase: string;
+  autoGraded: boolean;
+  holdout: boolean;
+  cram: boolean;
+  revertsClientEventId: string | null;
+};

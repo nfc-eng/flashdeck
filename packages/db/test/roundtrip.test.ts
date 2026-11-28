@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   appendReview,
+  cardState,
   columnNames,
   ensureShare,
   insertCard,
@@ -15,6 +16,7 @@ import {
   migrate,
   openDatabase,
   pgColumnNames,
+  saveCardState,
   shareByCode,
   variantsForDeck,
 } from "../src/index";
@@ -26,10 +28,24 @@ describe("database", () => {
       "decks",
       "cards",
       "cardVariants",
+      "cardStates",
       "reviewLogs",
     ] as const) {
       expect(columnNames(table)).toEqual(pgColumnNames(table));
     }
+    expect(columnNames("cardStates")).toEqual(
+      expect.arrayContaining([
+        "fsrs_state",
+        "stability",
+        "difficulty",
+        "due",
+        "reps",
+        "lapses",
+      ]),
+    );
+    expect(columnNames("reviewLogs")).toEqual(
+      expect.arrayContaining(["stability_after", "due_after", "state_after"]),
+    );
     expect(columnNames("cardVariants")).toContain("payload");
     expect(columnNames("reviewLogs")).toEqual(
       expect.arrayContaining([
@@ -80,11 +96,15 @@ describe("database", () => {
       grade: 3,
       mode: "swipe",
       elapsedMs: 1200,
-      stabilityBefore: null,
-      difficultyBefore: null,
-      dueBefore: null,
-      retrievability: null,
-      stateBefore: null,
+      stabilityBefore: 1,
+      difficultyBefore: 5,
+      dueBefore: 10,
+      retrievability: 0.9,
+      stateBefore: "New",
+      stabilityAfter: 2,
+      difficultyAfter: 5,
+      dueAfter: 20,
+      stateAfter: "Review",
       countsForSchedule: 1,
       revertsId: null,
       variantId: null,
@@ -99,5 +119,20 @@ describe("database", () => {
     expect(code).toHaveLength(8);
     expect((await shareByCode(db, code))?.title).toBe("Ops");
     expect(await listDecks(db, { userId: null, deviceId: "device-1" })).toHaveLength(1);
+    await saveCardState(db, {
+      ownerKey: "device:device-1",
+      cardId,
+      deckId,
+      fsrsJson: "{}",
+      fsrsState: "Review",
+      stability: 2,
+      difficulty: 5,
+      due: 20,
+      reps: 1,
+      lapses: 0,
+      successes: 1,
+      updatedAt: Date.now(),
+    });
+    expect((await cardState(db, "device:device-1", cardId))?.reps).toBe(1);
   });
 });

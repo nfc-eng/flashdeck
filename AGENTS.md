@@ -1,6 +1,6 @@
 # Agent notes
 
-Apply `.cursor/skills/stop-slop` to copy and docs. Apply `.cursor/skills/no-ai-design-slop` to UI. Read both before editing those surfaces.
+Apply `.cursor/skills/stop-slop` and `.cursor/skills/humanizer` to copy and docs. Apply `.cursor/skills/no-ai-design-slop` to UI. Read them before editing those surfaces. Humanizer is vendored from https://github.com/blader/humanizer under the MIT license in `.cursor/skills/humanizer/LICENSE`.
 
 Visual design: [docs/product/ux/style-guide.md](docs/product/ux/style-guide.md) and [docs/product/ux/design-invariants.md](docs/product/ux/design-invariants.md). The palette and type sections are draft. Change colors, fonts, radii, and motion only in `apps/web/src/app/globals.css`.
 

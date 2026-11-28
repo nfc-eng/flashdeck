@@ -48,7 +48,7 @@ function collect(dir, found) {
 
 function inspect(_file, source) {
   const problems = [];
-  const counts = countLines(source.replaceAll(/\/\*\*[\s\S]*?\*\//gu, ""), problems);
+  const counts = countLines(stripLicense(source), problems);
   if (counts.sourceLines > 0 && counts.comments / counts.sourceLines > 0.1) {
     problems.push(
       `comments are ${(counts.comments / counts.sourceLines).toFixed(2)} of source lines`,
@@ -57,19 +57,44 @@ function inspect(_file, source) {
   return problems;
 }
 
+function stripLicense(source) {
+  const match = source.match(/^\s*\/\*[\s\S]*?\*\//u);
+  if (!match) return source;
+  const block = match[0];
+  if (block.split("\n").length > 8 || !/license|spdx/iu.test(block)) return source;
+  return source.slice(block.length);
+}
+
 function countLines(source, problems) {
-  let comments = 0;
-  let sourceLines = 0;
-  for (const line of source.split("\n")) {
-    const trimmed = line.trim();
-    if (trimmed === "") continue;
-    sourceLines += 1;
-    if (trimmed.startsWith("//") || trimmed.startsWith("*")) {
-      comments += 1;
-      noteComment(trimmed, problems);
-    }
+  const state = { comments: 0, sourceLines: 0, inBlock: false };
+  for (const line of source.split("\n")) noteLine(line, state, problems);
+  return state;
+}
+
+function noteLine(line, state, problems) {
+  const trimmed = line.trim();
+  if (trimmed === "") return;
+  state.sourceLines += 1;
+  if (isComment(trimmed, state.inBlock)) {
+    state.comments += 1;
+    noteComment(trimmed, problems);
   }
-  return { comments, sourceLines };
+  state.inBlock = nextBlock(trimmed, state.inBlock);
+}
+
+function isComment(trimmed, inBlock) {
+  return (
+    inBlock ||
+    trimmed.startsWith("/*") ||
+    trimmed.startsWith("*") ||
+    trimmed.startsWith("//")
+  );
+}
+
+function nextBlock(trimmed, inBlock) {
+  if (trimmed.startsWith("/*") && !trimmed.includes("*/")) return true;
+  if (inBlock && trimmed.includes("*/")) return false;
+  return inBlock;
 }
 
 function noteComment(trimmed, problems) {

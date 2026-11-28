@@ -11,11 +11,13 @@ export type StudyCard = {
   flagged: boolean;
   roll: number;
   pick: number;
+  priorSuccesses: number;
 };
 
 export type StudyBundle = {
   deckId: string;
   title: string;
+  shareUrl: string;
   cards: StudyCard[];
   variants: {
     id: string;

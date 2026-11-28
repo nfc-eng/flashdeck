@@ -1,23 +1,35 @@
-import { gradesForDevice } from "@flashdeck/db";
+import { gradesForAll, gradesForDevice } from "@flashdeck/db";
 
 import { RatesTable, summarize } from "@/features/measure";
+import { isAdmin } from "@/server/config";
 import { database } from "@/server/db";
 import { owner } from "@/server/owner";
 
-export default async function MeasurePage() {
+export default async function MeasurePage(props: {
+  searchParams: Promise<{ token?: string }>;
+}) {
   const who = await owner();
-  const rows = await gradesForDevice(await database(), who.deviceId);
-  const summary = summarize(rows);
+  const query = await props.searchParams;
+  const db = await database();
+  const mine = summarize(await gradesForDevice(db, who.deviceId));
+  const admin = isAdmin({ email: who.email, token: query.token ?? null });
+  const all = admin ? summarize(await gradesForAll(db)) : null;
   return (
-    <main className="mx-auto max-w-xl p-4">
-      <RatesTable
-        holdout={summary.holdout}
-        variant={summary.variant}
-        kinds={summary.kinds}
-      />
-      <p className="mt-4 text-base text-muted">
-        Counts come from reviews stored for this browser.
-      </p>
+    <main className="mx-auto grid max-w-xl gap-8 p-4">
+      <section>
+        <h1 className="mb-3 font-serif text-3xl">My stats</h1>
+        <RatesTable holdout={mine.holdout} variant={mine.variant} kinds={mine.kinds} />
+      </section>
+      {all ? (
+        <section>
+          <h2 className="mb-3 font-serif text-2xl">All learners</h2>
+          <RatesTable holdout={all.holdout} variant={all.variant} kinds={all.kinds} />
+        </section>
+      ) : (
+        <p className="text-base text-muted">
+          The all-learner table is limited to admins.
+        </p>
+      )}
     </main>
   );
 }

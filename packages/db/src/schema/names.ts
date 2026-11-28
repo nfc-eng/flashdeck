@@ -2,6 +2,7 @@ import { getTableColumns, type Table } from "drizzle-orm";
 
 import {
   cards as pgCards,
+  cardStates as pgStates,
   cardVariants as pgVariants,
   decks as pgDecks,
   reviewLogs as pgLogs,
@@ -9,13 +10,15 @@ import {
 } from "./pg";
 import {
   cards as sqliteCards,
+  cardStates as sqliteStates,
   cardVariants as sqliteVariants,
   decks as sqliteDecks,
   reviewLogs as sqliteLogs,
   users as sqliteUsers,
 } from "./sqlite";
 
-type TableName = "cards" | "cardVariants" | "reviewLogs" | "decks" | "users";
+type TableName =
+  "cards" | "cardStates" | "cardVariants" | "reviewLogs" | "decks" | "users";
 
 /** Column names shared by the SQLite and Postgres Drizzle tables. */
 export function columnNames(table: TableName): string[] {
@@ -35,6 +38,7 @@ function sqliteTable(table: TableName): Table {
   if (table === "decks") return sqliteDecks;
   if (table === "cards") return sqliteCards;
   if (table === "cardVariants") return sqliteVariants;
+  if (table === "cardStates") return sqliteStates;
   return sqliteLogs;
 }
 
@@ -43,5 +47,6 @@ function pgTable(table: TableName): Table {
   if (table === "decks") return pgDecks;
   if (table === "cards") return pgCards;
   if (table === "cardVariants") return pgVariants;
+  if (table === "cardStates") return pgStates;
   return pgLogs;
 }

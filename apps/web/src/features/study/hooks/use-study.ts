@@ -1,20 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
-import { mapGrade, type Confidence } from "@flashdeck/srs";
+import type { Confidence } from "@flashdeck/srs";
 
 import { advance, undoModel } from "../lib/advance";
 import { faceFor, type Face } from "../lib/face";
-import { gradeAttempt } from "../lib/grade-attempt";
+import { gradeAttempt, gradeReview } from "../lib/grade-attempt";
 import { openModel, type Model } from "../lib/machine";
-import type { StudyBundle } from "../lib/types";
+import { remember, type ReviewPayload } from "../lib/offline";
+import type { StudyBundle, StudyCard } from "../lib/types";
+
+type Logged = { clientEventId: string; cardId: string; deckId: string };
 
 export function useStudy(bundle: StudyBundle) {
   const first = bundle.cards[0];
   const [model, setModel] = useState<Model>(() =>
     openModel(bundle.cards, Boolean(first && faceOf(bundle, first).autoGraded), 15),
   );
+  const logged = useRef<Logged[]>([]);
   const card = model.queue[0] ?? null;
   const face = useMemo(() => (card ? faceOf(bundle, card) : null), [bundle, card]);
 
@@ -30,16 +34,25 @@ export function useStudy(bundle: StudyBundle) {
       setModel((current) => ({ ...current, phase: "rate", pendingSwipe: swipe })),
     rate: (confidence: Confidence) => {
       if (!card || !face) return;
-      const swipe = model.pendingSwipe ?? gradeAttempt(face.answer, model.attempt);
-      const grade = mapGrade({ swipe, confidence, priorSuccesses: 0 });
-      persist({ deckId: bundle.deckId, card, face, swipe, confidence, grade });
-      setModel((current) => applyRate(current, swipe, confidence));
+      rateCard({
+        bundle,
+        model,
+        card,
+        face,
+        confidence,
+        logged: logged.current,
+        setModel,
+      });
     },
     next: () =>
       setModel((current) =>
         advance(current, current.pendingSwipe ?? "right", current.note, true),
       ),
-    undo: () => setModel((current) => undoModel(current)),
+    undo: () => {
+      const last = logged.current.pop();
+      if (last) void remember(revertPayload(last));
+      setModel((current) => undoModel(current));
+    },
     keepGoing: () =>
       setModel((current) => ({
         ...current,
@@ -49,7 +62,26 @@ export function useStudy(bundle: StudyBundle) {
   };
 }
 
-function faceOf(bundle: StudyBundle, card: StudyBundle["cards"][number]): Face {
+function rateCard(input: {
+  bundle: StudyBundle;
+  model: Model;
+  card: StudyCard;
+  face: Face;
+  confidence: Confidence;
+  logged: Logged[];
+  setModel: (update: (current: Model) => Model) => void;
+}): void {
+  const { bundle, model, card, face, confidence, logged, setModel } = input;
+  const swipe = model.pendingSwipe ?? gradeAttempt(face.answer, model.attempt);
+  const clientEventId = crypto.randomUUID();
+  logged.push({ clientEventId, cardId: card.id, deckId: bundle.deckId });
+  void remember(
+    reviewPayload({ bundle, card, face, swipe, confidence, clientEventId }),
+  );
+  setModel((current) => applyRate(current, swipe, confidence));
+}
+
+function faceOf(bundle: StudyBundle, card: StudyCard): Face {
   return faceFor({
     card,
     variants: bundle.variants.filter((variant) => variant.cardId === card.id),
@@ -75,31 +107,48 @@ function applyRate(
   return advance({ ...model, pendingSwipe: swipe }, swipe, note, false);
 }
 
-function persist(input: {
-  deckId: string;
-  card: StudyBundle["cards"][number];
+function reviewPayload(input: {
+  bundle: StudyBundle;
+  card: StudyCard;
   face: Face;
   swipe: "left" | "right";
   confidence: Confidence;
-  grade: number;
-}): void {
-  const { deckId, card, face, swipe, confidence, grade } = input;
-  void fetch("/api/reviews", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      cardId: card.id,
-      deckId,
-      swipe,
-      confidence,
-      grade,
-      mode: face.autoGraded ? "typed" : "swipe",
-      elapsedMs: 0,
-      variantId: face.variantId,
-      variantKind: face.holdout ? null : face.kind,
-      confidencePhase: face.autoGraded ? "pre" : "post",
-      autoGraded: face.autoGraded,
-      holdout: face.holdout,
-    }),
-  });
+  clientEventId: string;
+}): ReviewPayload {
+  const { bundle, card, face, swipe, confidence, clientEventId } = input;
+  return {
+    clientEventId,
+    cardId: card.id,
+    deckId: bundle.deckId,
+    swipe,
+    confidence,
+    grade: gradeReview(card, swipe, confidence),
+    mode: face.autoGraded ? "typed" : "swipe",
+    elapsedMs: 0,
+    variantId: face.variantId,
+    variantKind: face.holdout ? null : face.kind,
+    confidencePhase: face.autoGraded ? "pre" : "post",
+    autoGraded: face.autoGraded,
+    holdout: face.holdout,
+    revertsClientEventId: null,
+  };
+}
+
+function revertPayload(last: Logged): ReviewPayload {
+  return {
+    clientEventId: crypto.randomUUID(),
+    cardId: last.cardId,
+    deckId: last.deckId,
+    swipe: "left",
+    confidence: 1,
+    grade: 1,
+    mode: "swipe",
+    elapsedMs: 0,
+    variantId: null,
+    variantKind: null,
+    confidencePhase: "post",
+    autoGraded: false,
+    holdout: false,
+    revertsClientEventId: last.clientEventId,
+  };
 }

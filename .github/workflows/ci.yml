@@ -73,6 +73,12 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/flashdeck
 
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t flashdeck .
+
   e2e:
     runs-on: ubuntu-latest
     steps:

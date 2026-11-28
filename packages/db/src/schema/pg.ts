@@ -59,6 +59,10 @@ export const reviewLogs = pgTable("review_logs", {
   dueBefore: bigint("due_before", { mode: "number" }),
   retrievability: doublePrecision("retrievability"),
   stateBefore: text("state_before"),
+  stabilityAfter: doublePrecision("stability_after"),
+  difficultyAfter: doublePrecision("difficulty_after"),
+  dueAfter: bigint("due_after", { mode: "number" }),
+  stateAfter: text("state_after"),
   countsForSchedule: integer("counts_for_schedule").notNull(),
   revertsId: text("reverts_id"),
   variantId: text("variant_id"),
@@ -66,4 +70,19 @@ export const reviewLogs = pgTable("review_logs", {
   confidencePhase: text("confidence_phase").notNull(),
   autoGraded: integer("auto_graded").notNull(),
   holdout: integer("holdout").notNull(),
+});
+
+export const cardStates = pgTable("card_states", {
+  ownerKey: text("owner_key").notNull(),
+  cardId: text("card_id").notNull(),
+  deckId: text("deck_id").notNull(),
+  fsrsJson: text("fsrs_json").notNull(),
+  fsrsState: text("fsrs_state").notNull(),
+  stability: doublePrecision("stability").notNull(),
+  difficulty: doublePrecision("difficulty").notNull(),
+  due: bigint("due", { mode: "number" }).notNull(),
+  reps: integer("reps").notNull(),
+  lapses: integer("lapses").notNull(),
+  successes: integer("successes").notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 });

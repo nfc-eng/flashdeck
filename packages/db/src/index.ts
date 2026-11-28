@@ -3,8 +3,23 @@ export { many, migrate, openDatabase, run } from "./open";
 export type { AppDatabase } from "./open";
 export { cardsInDeck, getDeck, insertCard, insertDeck, listDecks } from "./repo/decks";
 export type { CardRow, DeckRow } from "./repo/decks";
-export { appendReview, gradesForDevice } from "./repo/reviews";
-export type { ReviewInput } from "./repo/reviews";
+export { gradesForAll, gradesForDevice } from "./repo/measure";
+export type { GradeRow } from "./repo/measure";
+export {
+  appendReview,
+  findReviewByEvent,
+  revertOf,
+  reviewByClientEvent,
+  scheduleRows,
+} from "./repo/reviews";
+export type { ReviewInput, ReviewSnapshot, ScheduleRow } from "./repo/reviews";
+export {
+  cardState,
+  cardStatesForDeck,
+  deleteCardState,
+  saveCardState,
+} from "./repo/states";
+export type { CardStateInput, CardStateRow } from "./repo/states";
 export { countOpen, ensureShare, revokeShare, shareByCode } from "./repo/shares";
 export type { ShareRow } from "./repo/shares";
 export { insertVariant, variantsForDeck } from "./repo/variants";

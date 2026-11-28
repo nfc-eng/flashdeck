@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 
+import { useCardSwipe } from "../hooks/use-card-swipe";
+import { useOfflineSync } from "../hooks/use-offline-sync";
+import { useStudy } from "../hooks/use-study";
 import { androidPulse } from "../lib/haptics";
 import { CardStage } from "./card-stage";
 import { Dock } from "./dock";
-import { useCardSwipe } from "../hooks/use-card-swipe";
-import { useStudy } from "../hooks/use-study";
+import { ShareLink } from "./share-link";
 import type { StudyBundle } from "../lib/types";
 
 export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
+  useOfflineSync();
   const study = useStudy(bundle);
   const swipe = useCardSwipe(study.model.phase === "answer", study.swipe, androidPulse);
   const count = `${bundle.cards.length - study.model.queue.length + 1} of ${bundle.cards.length}`;
@@ -25,9 +28,10 @@ export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
           Close
         </Link>
         <p aria-live="polite">{count}</p>
-        <span className="min-w-12" />
+        <ShareLink url={bundle.shareUrl} title={bundle.title} />
       </header>
       <div
+        data-testid="stage"
         className="min-h-0"
         style={{ touchAction: "pan-y" }}
         onPointerDown={swipe.down}

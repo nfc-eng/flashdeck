@@ -22,6 +22,10 @@ export function reviewSql(dialect: "sqlite" | "pg"): string[] {
       due_before ${int},
       retrievability ${real},
       state_before text,
+      stability_after ${real},
+      difficulty_after ${real},
+      due_after ${int},
+      state_after text,
       counts_for_schedule integer not null default 1,
       reverts_id text,
       variant_id text,
@@ -32,13 +36,19 @@ export function reviewSql(dialect: "sqlite" | "pg"): string[] {
       unique (device_id, client_event_id)
     )`,
     `create table if not exists card_states (
-      user_id text not null,
+      owner_key text not null,
       card_id text not null,
       deck_id text not null,
       fsrs_json text not null,
+      fsrs_state text not null,
+      stability ${real} not null,
+      difficulty ${real} not null,
+      due ${int} not null,
+      reps integer not null,
+      lapses integer not null,
       successes integer not null default 0,
       updated_at ${int} not null,
-      primary key (user_id, card_id)
+      primary key (owner_key, card_id)
     )`,
     `create table if not exists reports (
       id text primary key,

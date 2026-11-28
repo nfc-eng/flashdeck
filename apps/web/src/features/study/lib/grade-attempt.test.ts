@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { advance, undoModel } from "./advance";
 import { faceFor } from "./face";
-import { gradeAttempt } from "./grade-attempt";
+import { gradeAttempt, gradeReview } from "./grade-attempt";
 import { openModel } from "./machine";
 import type { StudyCard } from "./types";
 
@@ -17,6 +17,7 @@ const card: StudyCard = {
   flagged: false,
   roll: 0.5,
   pick: 0.1,
+  priorSuccesses: 0,
 };
 
 describe("study helpers", () => {
@@ -46,6 +47,11 @@ describe("study helpers", () => {
     });
     expect(face.autoGraded).toBe(true);
     expect(face.answer).toBe("12");
+  });
+
+  it("uses the card's prior recalls for Easy", () => {
+    expect(gradeReview(card, "right", 5)).toBe(3);
+    expect(gradeReview({ priorSuccesses: 2 }, "right", 5)).toBe(4);
   });
 
   it("puts a miss back and restores it on undo", () => {

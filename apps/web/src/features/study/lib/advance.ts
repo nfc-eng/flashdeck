@@ -42,6 +42,7 @@ function place(
     ...card,
     roll: Math.random(),
     pick: Math.random(),
+    priorSuccesses: 0,
   });
   return next;
 }

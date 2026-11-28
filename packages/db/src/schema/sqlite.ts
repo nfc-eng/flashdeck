@@ -59,6 +59,10 @@ export const reviewLogs = sqliteTable("review_logs", {
   dueBefore: integer("due_before"),
   retrievability: real("retrievability"),
   stateBefore: text("state_before"),
+  stabilityAfter: real("stability_after"),
+  difficultyAfter: real("difficulty_after"),
+  dueAfter: integer("due_after"),
+  stateAfter: text("state_after"),
   countsForSchedule: integer("counts_for_schedule").notNull(),
   revertsId: text("reverts_id"),
   variantId: text("variant_id"),
@@ -66,4 +70,19 @@ export const reviewLogs = sqliteTable("review_logs", {
   confidencePhase: text("confidence_phase").notNull(),
   autoGraded: integer("auto_graded").notNull(),
   holdout: integer("holdout").notNull(),
+});
+
+export const cardStates = sqliteTable("card_states", {
+  ownerKey: text("owner_key").notNull(),
+  cardId: text("card_id").notNull(),
+  deckId: text("deck_id").notNull(),
+  fsrsJson: text("fsrs_json").notNull(),
+  fsrsState: text("fsrs_state").notNull(),
+  stability: real("stability").notNull(),
+  difficulty: real("difficulty").notNull(),
+  due: integer("due").notNull(),
+  reps: integer("reps").notNull(),
+  lapses: integer("lapses").notNull(),
+  successes: integer("successes").notNull(),
+  updatedAt: integer("updated_at").notNull(),
 });

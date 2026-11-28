@@ -38,9 +38,17 @@ Colors, fonts, radii, and motion live in `apps/web/src/app/globals.css`.
 
 ## Agents
 
-[AGENTS.md](AGENTS.md) points at the skills in `.cursor/skills/stop-slop` and `.cursor/skills/no-ai-design-slop`.
+[AGENTS.md](AGENTS.md) points at the skills in `.cursor/skills/stop-slop`, `.cursor/skills/no-ai-design-slop`, and `.cursor/skills/humanizer`.
 
-Upstream: [stop-slop](https://github.com/hardikpandya/stop-slop) and [no-ai-design-slop](https://github.com/MengTo/Skills/tree/main/agent-skills/ui/no-ai-design-slop).
+Upstream: [stop-slop](https://github.com/hardikpandya/stop-slop), [no-ai-design-slop](https://github.com/MengTo/Skills/tree/main/agent-skills/ui/no-ai-design-slop), and [humanizer](https://github.com/blader/humanizer) (MIT).
+
+## Product notes
+
+- [PRD](docs/product/prd.md)
+- [Memory techniques](docs/product/research/memory-techniques.md)
+- [Framework research](docs/product/research/framework-research.md)
+- [Study UI research](docs/product/research/ui-study.md)
+- [Architecture](docs/architecture/overview.md)
 
 ## License
 
