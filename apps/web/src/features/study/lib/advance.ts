@@ -1,6 +1,33 @@
 import type { StudyCard } from "./types";
 import { openModel, snapshot, type Model, type Phase } from "./machine";
 
+/** A rated attempt stays on screen, and Undo returns to the choices. */
+export function commitAttempt(
+  model: Model,
+  swipe: "left" | "right",
+  note: string | null,
+): Model {
+  const before = snapshot(model);
+  return {
+    ...model,
+    showAnswer: true,
+    phase: "feedback",
+    pendingSwipe: swipe,
+    note,
+    history: [
+      ...model.history,
+      {
+        ...before,
+        phase: "attempt",
+        attempt: "",
+        showAnswer: false,
+        note: null,
+        pendingSwipe: null,
+      },
+    ],
+  };
+}
+
 export function advance(
   model: Model,
   swipe: "left" | "right",
