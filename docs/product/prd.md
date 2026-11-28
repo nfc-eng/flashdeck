@@ -283,12 +283,12 @@ One-line pitch: Make a deck in a minute. Share it with a link. Study it free, fo
 Drawn from the no-ai-design-slop guidelines. Apply these to every screen before merge.
 
 - One focal point per screen and one primary action per flow. In study, the card is the focal point; on the editor, the next empty field is.
-- No card-inside-card layouts. Use spacing and alignment to group things; reserve containers for the flashcard itself, which is a real object.
+- The flashcard is the only object that looks like a card. The deck behind it is two layers of that same object. Code sits in a sunken block with a left rule.
 - No decorative gradients, glows, glass panels, or icon tiles. Every color needs a job: right, wrong, due, selected.
-- Motion explains state only: the card leaves in the swipe direction, the confidence row slides in. Respect `prefers-reduced-motion` with a static fallback.
+- Motion explains state only: the card follows a drag, snaps back, or leaves after a confidence tap. The confidence row does not animate. Reduced motion is a short fade with no tilt and no translation.
 - Design every state: empty library, zero cards due, loading deck, offline, failed import row, revoked link, sync conflict.
 - Text must never clip or overflow. Test with long definitions, 200-character terms, right-to-left languages, and 200% text size.
-- Body text at least 16px on mobile, touch targets at least 44 by 44 px, and fixed bottom bars that do not cover content or the home indicator.
+- Reading text is at least 16px. Labels, intervals, and helper text are at least 14px. Touch targets are at least 44 by 44 px, and the dock clears the home indicator.
 - No invented proof: no fake user counts, testimonials, or star ratings on the landing page. Show the real app instead.
 - Check rendered screens at 360px, 390px, and 768px widths before calling a UI task done.
 

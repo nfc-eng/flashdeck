@@ -7,14 +7,21 @@ export function RatesTable(props: {
 }) {
   return (
     <table className="w-full border-collapse text-start text-base">
-      <caption className="mb-3 text-start font-serif text-2xl">
-        Recall by review type
+      <caption className="mb-3 text-start text-base text-pretty text-muted">
+        Original card is the plain term and definition. Variant is a reversed,
+        fill-in-the-blank, or pick-one version of the same card.
       </caption>
       <thead>
-        <tr>
-          <th className="border-b border-ink py-2 text-start">Group</th>
-          <th className="border-b border-ink py-2 text-start">Reviews</th>
-          <th className="border-b border-ink py-2 text-start">Recalled</th>
+        <tr className="text-sm font-semibold text-muted">
+          <th scope="col" className="py-2 text-start">
+            Group
+          </th>
+          <th scope="col" className="py-2 text-end">
+            Reviews
+          </th>
+          <th scope="col" className="py-2 text-end">
+            Recalled
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -30,10 +37,10 @@ export function RatesTable(props: {
 
 function Row({ label, rate }: { label: string; rate: Rate }) {
   return (
-    <tr>
-      <td className="py-2">{label}</td>
-      <td className="py-2">{rate.seen}</td>
-      <td className="py-2">{rate.recalled}</td>
+    <tr className="min-h-12 border-t-2 border-ink">
+      <td className="py-3">{label}</td>
+      <td className="py-3 text-end tabular-nums">{rate.seen}</td>
+      <td className="py-3 text-end tabular-nums">{rate.recalled}</td>
     </tr>
   );
 }
