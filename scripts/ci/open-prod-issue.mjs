@@ -3,6 +3,38 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+export function setupStep(outcomes) {
+  if (outcomes.install === "failure") return "pnpm install";
+  if (outcomes.browsers === "failure") return "playwright install";
+  return "setup";
+}
+
+export function smokeReport(input) {
+  if (input.setupFailed) {
+    return {
+      label: "prod-smoke-infra",
+      title: "Production smoke setup failed",
+      lines: [`${input.setupStep}: failed`],
+    };
+  }
+  if (input.testLines.length > 0) {
+    return {
+      label: "prod-broken",
+      title: "Production smoke failed",
+      lines: input.testLines,
+    };
+  }
+  return null;
+}
+
+export function openIssueNumber(issues) {
+  if (!Array.isArray(issues)) return null;
+  const found = issues.find(
+    (item) => Number.isInteger(item?.number) && item.number > 0,
+  );
+  return found ? found.number : null;
+}
+
 export function failingLines(groups) {
   const lines = [];
   for (const group of groups) {
@@ -40,37 +72,97 @@ function noteMissedCommands(lines) {
   if (process.env.PHONES_FAILED === "true") lines.push("phone-fit: failed");
 }
 
-function main() {
-  const lines = failingLines(readGroups(process.env.SMOKE_DIR));
-  if (lines.length === 0) noteMissedCommands(lines);
+function labelMeta(label) {
+  if (label === "prod-smoke-infra") {
+    return { color: "B45309", description: "Production smoke could not start" };
+  }
+  return { color: "B91C1C", description: "Production smoke failed" };
+}
+
+function ensureLabel(label) {
+  const meta = labelMeta(label);
   execFileSync(
     "gh",
     [
       "label",
       "create",
-      "prod-broken",
+      label,
       "--color",
-      "B91C1C",
+      meta.color,
       "--description",
-      "Production smoke failed",
+      meta.description,
       "--force",
     ],
     { stdio: "inherit" },
   );
+}
+
+function listOpen(label) {
+  const raw = execFileSync(
+    "gh",
+    [
+      "issue",
+      "list",
+      "--label",
+      label,
+      "--state",
+      "open",
+      "--json",
+      "number",
+      "--limit",
+      "1",
+    ],
+    { encoding: "utf8" },
+  );
+  return JSON.parse(raw);
+}
+
+function publish(report) {
+  const body = issueBody(report.lines);
+  ensureLabel(report.label);
+  const existing =
+    report.label === "prod-smoke-infra"
+      ? openIssueNumber(listOpen(report.label))
+      : null;
+  if (existing) {
+    execFileSync("gh", ["issue", "comment", String(existing), "--body-file", "-"], {
+      input: body,
+      stdio: ["pipe", "inherit", "inherit"],
+    });
+    return;
+  }
   execFileSync(
     "gh",
     [
       "issue",
       "create",
       "--title",
-      "Production smoke failed",
+      report.title,
       "--label",
-      "prod-broken",
+      report.label,
       "--body",
-      issueBody(lines),
+      body,
     ],
     { stdio: "inherit" },
   );
+}
+
+function main() {
+  const setupFailed = process.env.SETUP_FAILED === "true";
+  const testLines = failingLines(readGroups(process.env.SMOKE_DIR));
+  if (!setupFailed && testLines.length === 0) noteMissedCommands(testLines);
+  const report = smokeReport({
+    setupFailed,
+    setupStep:
+      process.env.SETUP_STEP ||
+      setupStep({
+        install: process.env.INSTALL_OUTCOME,
+        browsers: process.env.BROWSERS_OUTCOME,
+      }),
+    testLines,
+  });
+  if (!report) return;
+  publish(report);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

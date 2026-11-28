@@ -21,7 +21,8 @@ jobs:
       (github.event.context == 'Vercel' &&
        github.event.state == 'success' &&
        github.event.description == 'Deployment has completed')
-    runs-on: ubuntu-latest
+    # Playwright 1.57 --with-deps rejects ubuntu 26.04. CI installs the same way on 24.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -45,24 +46,33 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - if: steps.gate.outputs.smoke == 'true'
+      - id: install
+        if: steps.gate.outputs.smoke == 'true'
+        continue-on-error: true
         run: pnpm install --frozen-lockfile
-      - if: steps.gate.outputs.smoke == 'true'
+      - id: browsers
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        working-directory: apps/web
         run: pnpm exec playwright install --with-deps chromium
       - id: flow
-        if: steps.gate.outputs.smoke == 'true'
+        if: steps.browsers.outcome == 'success'
         continue-on-error: true
         run: pnpm exec playwright test -c e2e/playwright.config.ts
       - id: phones
-        if: steps.gate.outputs.smoke == 'true'
+        if: steps.flow.outcome == 'success'
         continue-on-error: true
         run: pnpm exec playwright test -c e2e/playwright.phone.config.ts
-      - if: steps.gate.outputs.smoke == 'true' && (steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure')
+      - id: report
+        if: failure() || steps.install.outcome == 'failure' || steps.browsers.outcome == 'failure' || steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SETUP_FAILED: ${{ steps.browsers.outcome != 'success' }}
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+          BROWSERS_OUTCOME: ${{ steps.browsers.outcome }}
           FLOW_FAILED: ${{ steps.flow.outcome == 'failure' }}
           PHONES_FAILED: ${{ steps.phones.outcome == 'failure' }}
         run: node scripts/ci/open-prod-issue.mjs
-      - if: steps.gate.outputs.smoke == 'true' && (steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure')
+      - if: failure() || steps.install.outcome == 'failure' || steps.browsers.outcome == 'failure' || steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure'
         run: exit 1
