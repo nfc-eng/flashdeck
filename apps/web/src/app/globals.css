@@ -79,6 +79,14 @@ body {
   font-size: 1rem;
   line-height: 1.5;
   font-family: var(--font-sans);
+  word-spacing: 0.08em;
+  text-rendering: geometricprecision;
+}
+
+pre,
+code,
+.font-mono {
+  word-spacing: normal;
 }
 
 :focus-visible {
@@ -108,7 +116,30 @@ body {
   min-width: 0;
 }
 
+@layer base {
+  :where(main *) {
+    min-width: 0;
+  }
+
+  :where(h1, h2, h3, p, li, a, button, label) {
+    overflow-wrap: anywhere;
+  }
+
+  :where(a, button) {
+    white-space: normal;
+  }
+
+  :where(textarea, [data-snippet]) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
 .stage {
+  overflow-x: clip;
   min-height: 0;
   padding: 0 1rem 1.25rem;
   touch-action: pan-y;
@@ -116,6 +147,7 @@ body {
 
 .stack {
   position: relative;
+  isolation: isolate;
   height: 100%;
 }
 
@@ -134,6 +166,7 @@ body {
 }
 
 .stack::after {
+  z-index: -1;
   inset: 1rem 1rem 0;
 }
 
@@ -203,13 +236,6 @@ body {
   }
 }
 
-[data-snippet] {
-  min-width: 0;
-  overflow-x: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .hljs-keyword,
 .hljs-built_in {
   color: var(--color-ink);
@@ -223,6 +249,27 @@ body {
 
 .hljs-comment {
   color: var(--color-muted);
+}
+
+.rating-keys {
+  container-type: inline-size;
+}
+
+@container (width <= 22rem) {
+  .rating-keys {
+    grid-template-columns: 1fr;
+  }
+
+  .rating-keys .conf-key {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    min-height: 3.5rem;
+  }
+
+  .rating-keys .conf-key > span {
+    display: inline;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

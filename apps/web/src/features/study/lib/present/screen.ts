@@ -20,14 +20,6 @@ export function promptClass(text: string): string {
   return "text-xl";
 }
 
-export function confidenceName(
-  confidence: number,
-  label: string,
-  spoken: string,
-): string {
-  return `Confidence ${confidence} of 5, ${label.toLowerCase()}, next review in ${spoken}`;
-}
-
 export function cardTint(
   offset: number,
   pending: SwipeSide | null,
