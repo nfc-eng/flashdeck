@@ -5,9 +5,11 @@ import path from "node:path";
 import { cardsInDeck, migrate, openDatabase, variantsForDeck } from "@flashdeck/db";
 import { describe, expect, it } from "vitest";
 
+import { clearLimits } from "../guard/limit";
 import { parseCardFace, parseCollectionTitle, parseImportText } from "../guard/input";
 import { addCollectionCard, createCollection, importCollectionCards } from "./mutate";
 import { readCollection } from "./read";
+import { postCard, postCollection, postImport } from "./http";
 
 describe("collection writes", () => {
   it("parses a name, a card, and a paste", () => {
@@ -77,10 +79,63 @@ describe("collection writes", () => {
     expect((await cardsInDeck(db, made.id))[0]?.term).toBe("dog");
     expect(await importCollectionCards(db, owner("nope"), made.id, "[]")).toBeNull();
   });
+
+  it("answers the HTTP routes", async () => {
+    clearLimits();
+    const db = await fresh();
+    const who = {
+      userId: null,
+      deviceId: `http-${crypto.randomUUID()}`,
+      email: null,
+      rejected: false,
+    };
+    const created = await postCollection(request({ title: "Shore" }), who, db);
+    expect(created.status).toBe(200);
+    const body = (await created.json()) as { id: string; code: string };
+    const missing = await postCard(
+      request({ front: "tide", back: "the sea" }),
+      who,
+      db,
+      "missing-id-value",
+    );
+    expect(missing.status).toBe(404);
+    const added = await postCard(
+      request({ front: "tide", back: "the sea" }),
+      who,
+      db,
+      body.id,
+    );
+    expect(added.status).toBe(200);
+    const refused = await postImport(
+      request({ text: '[{"front":"x"}]' }),
+      who,
+      db,
+      body.id,
+    );
+    expect(refused.status).toBe(400);
+    const imported = await postImport(
+      request({ text: "gull - a shore bird" }),
+      who,
+      db,
+      body.id,
+    );
+    expect(imported.status).toBe(200);
+    expect(await cardsInDeck(db, body.id)).toHaveLength(2);
+    const unnamed = await postCollection(request({ title: " " }), who, db);
+    expect(unnamed.status).toBe(400);
+  });
 });
 
 function owner(name: string) {
   return { userId: null, deviceId: `${name}-${crypto.randomUUID()}` };
+}
+
+function request(body: unknown): Request {
+  return new Request("http://local/api/collections", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
 }
 
 async function fresh() {
