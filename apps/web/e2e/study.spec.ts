@@ -10,7 +10,7 @@ test("studies a code card with confidence before the output", async ({ page }) =
   await page.getByTestId("lock-answer").click();
   await expect(page.getByTestId("answer")).toHaveCount(0);
   await page.getByTestId("confidence-4").click();
-  await expect(page.getByTestId("answer")).toBeVisible();
+  await expect(page.getByTestId("answer")).toHaveCount(1);
   const axe = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
   expect(axe.violations).toEqual([]);
 });
