@@ -111,7 +111,7 @@ function Done({ title }: { title: string }) {
           href="/"
           className="mt-6 inline-block min-h-12 bg-ink px-4 py-3 text-card"
         >
-          Back to decks
+          Back to collections
         </Link>
       </div>
     </section>
