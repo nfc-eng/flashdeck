@@ -12,7 +12,7 @@ import { ShareLink } from "./share-link";
 import type { StudyBundle } from "../lib/types";
 
 export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
-  const hidden = useHiddenCardIds();
+  const hidden = useHiddenCardIds(bundle.deckId);
   useOfflineSync();
   return (
     <StudySession bundle={{ ...bundle, cards: visibleCards(bundle.cards, hidden) }} />

@@ -2,19 +2,13 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-import {
-  flushBrowserQueue,
-  hiddenCardIds,
-  onStashChange,
-  stashSnapshot,
-} from "../lib/offline";
+import { flushBrowserQueue, hiddenCardIds } from "../lib/offline";
 
 const NONE: string[] = [];
-let cacheKey = "";
-let cacheIds: string[] = NONE;
+const pinned = new Map<string, string[]>();
 
-export function useHiddenCardIds(): string[] {
-  return useSyncExternalStore(subscribe, clientIds, serverIds);
+export function useHiddenCardIds(deckId: string): string[] {
+  return useSyncExternalStore(noopSubscribe, () => clientIds(deckId), serverIds);
 }
 
 export function useOfflineSync(): void {
@@ -47,21 +41,20 @@ function sendKeepalive(): void {
   }
 }
 
-function subscribe(onChange: () => void): () => void {
-  const stop = onStashChange(onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    stop();
-    window.removeEventListener("storage", onChange);
-  };
+function noopSubscribe(): () => void {
+  return empty;
 }
 
-function clientIds(): string[] {
-  const key = stashSnapshot();
-  if (key === cacheKey) return cacheIds;
-  cacheKey = key;
-  cacheIds = hiddenCardIds();
-  return cacheIds;
+function empty(): void {
+  /* The loaded queue stays put while this page's own rating is on screen. */
+}
+
+function clientIds(deckId: string): string[] {
+  const found = pinned.get(deckId);
+  if (found) return found;
+  const ids = hiddenCardIds();
+  pinned.set(deckId, ids);
+  return ids;
 }
 
 function serverIds(): string[] {
