@@ -21,7 +21,7 @@ export function SeedButton() {
           .finally(() => setPending(false));
       }}
     >
-      <span className="block">Add a sample deck</span>
+      <span className="block">Add a sample collection</span>
       <span className="block text-sm font-normal text-muted">
         JavaScript gotchas to try the app
       </span>
