@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { EditorScreen } from "@/features/editor";
+import { NameForm } from "@/features/collections";
 import { RatesTable } from "@/features/measure";
 import { AttemptDock } from "../components/attempt-dock";
 import { GradeButtons } from "../components/grade-buttons";
@@ -45,7 +45,7 @@ describe("grid screens render", () => {
     );
     expect(markup(createElement(RatingStrip, ratingProps()))).toContain("No idea");
     expect(markup(createElement(AttemptDock, attemptProps()))).toContain("Pick one");
-    expect(markup(createElement(EditorScreen))).toContain("Save deck");
+    expect(markup(createElement(NameForm))).toContain("Create");
     expect(markup(createElement(RatesTable, rateProps()))).toContain("Original card");
   });
 });
