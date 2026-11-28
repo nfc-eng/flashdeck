@@ -15,11 +15,14 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present typecheck && tsc -p e2e --noEmit",
     "test": "vitest run",
+    "mutation": "stryker run",
     "test:coverage": "vitest run --coverage",
     "e2e": "pnpm --filter @flashdeck/web e2e"
   },
   "devDependencies": {
     "@playwright/test": "1.57.0",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "^24.19.4",
     "@vitest/coverage-v8": "^3.2.4",
     "fast-check": "^4.3.0",
