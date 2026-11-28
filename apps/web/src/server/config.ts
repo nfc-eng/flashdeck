@@ -1,4 +1,12 @@
+/** Hosted mode signs the device cookie, so a missing secret must stop the process. */
+export function assertHostedAuth(): void {
+  if (flashdeckMode() !== "hosted") return;
+  if (process.env.AUTH_SECRET?.trim()) return;
+  throw new Error("AUTH_SECRET is required when FLASHDECK_MODE=hosted.");
+}
+
 export function authSecret(): string {
+  assertHostedAuth();
   return process.env.AUTH_SECRET || "dev-only-secret";
 }
 

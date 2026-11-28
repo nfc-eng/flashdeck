@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createSession, emptyCard, reduceSession, type StudyCard } from "../src/index";
+import { answerPrompt, skipPrompt } from "../src/session/prompts";
 
 const now = Date.parse("2026-03-01T00:00:00.000Z");
 
@@ -64,6 +65,28 @@ describe("session", () => {
         session.phase === "done" ||
         session.phase === "summary",
     ).toBe(true);
+  });
+
+  it("backs a deck off after three skipped prompts", () => {
+    let session = createSession({
+      cards: [card("a")],
+      roundSize: 15,
+      graduateAfter: 2,
+      promptsEnabled: true,
+      deckPromptsOff: [],
+      cram: false,
+    });
+    const prompt = { cardId: "a", deckId: "deck", kind: "explain" as const };
+    session = skipPrompt({ ...session, elaborate: prompt }, now);
+    expect(session.stats.promptsSkipped).toBe(1);
+    expect(session.deckBackoffUntil.deck).toBeUndefined();
+    session = skipPrompt({ ...session, elaborate: prompt }, now);
+    session = skipPrompt({ ...session, elaborate: prompt }, now);
+    expect(session.deckBackoffUntil.deck).toBe(now + 7 * 24 * 60 * 60 * 1000);
+    session = answerPrompt({ ...session, elaborate: prompt });
+    expect(session.stats.promptsAnswered).toBe(1);
+    expect(session.elaborate).toBeNull();
+    expect(skipPrompt(session, now).phase).toBe("prompt");
   });
 
   it("ends when the queue is empty", () => {

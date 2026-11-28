@@ -33,6 +33,12 @@ export default defineConfig({
           functions: 85,
           branches: 70,
         },
+        "packages/cards/src/**/*.ts": {
+          lines: 80,
+        },
+        "packages/db/src/**/*.ts": {
+          lines: 80,
+        },
       },
     },
   },
