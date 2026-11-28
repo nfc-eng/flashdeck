@@ -1,3 +1,10 @@
 export { needsSplit } from "./nudge";
-export { parseCards } from "./parse";
-export type { ParseOptions, ParsedCard, SkippedRow } from "./parse";
+export { parseCards, previewImport } from "./parse";
+export type {
+  ImportCard,
+  ImportIssue,
+  ImportPreview,
+  ParseOptions,
+  ParsedCard,
+  SkippedRow,
+} from "./parse";
