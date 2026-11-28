@@ -86,12 +86,16 @@ function pickCards(
       random: options.random,
     },
   );
-  const byCard = new Map(cards.map((card) => [card.id, card]));
-  return queue.flatMap((item) => {
-    const card = byCard.get(item.id);
-    if (!card) return [];
-    return [toStudy(card, byState.get(item.id) ?? null, title, options.random)];
-  });
+  const wanted = new Set(queue.map((item) => item.id));
+  const dueIds = new Set(queue.filter((item) => !item.isNew).map((item) => item.id));
+  const chosen = cards.filter((card) => wanted.has(card.id));
+  const ordered = [
+    ...chosen.filter((card) => dueIds.has(card.id)),
+    ...chosen.filter((card) => !dueIds.has(card.id)),
+  ];
+  return ordered.map((card) =>
+    toStudy(card, byState.get(card.id) ?? null, title, options.random),
+  );
 }
 
 function toQueue(card: CardRow, state: CardStateRow | null) {

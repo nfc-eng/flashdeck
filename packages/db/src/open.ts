@@ -37,7 +37,7 @@ export async function migrate(db: AppDatabase): Promise<void> {
     ...deckSql(dialect),
     ...reviewSql(dialect),
   ];
-  for (const statement of statements) await run(db, sql.raw(statement));
+  for (const statement of statements) await runLoose(db, statement);
   await addReviewColumns(db, dialect);
   await rebuildCardStates(db, dialect);
 }
@@ -77,6 +77,10 @@ async function addReviewColumns(
 }
 
 async function addColumn(db: AppDatabase, statement: string): Promise<void> {
+  await runLoose(db, statement);
+}
+
+async function runLoose(db: AppDatabase, statement: string): Promise<void> {
   try {
     await run(db, sql.raw(statement));
   } catch (error) {
@@ -114,7 +118,7 @@ async function hasFsrsState(
 
 function duplicateColumn(error: unknown): boolean {
   const message = errorText(error);
-  return /duplicate column|already exists/iu.test(message);
+  return /duplicate column|already exists|pg_type_typname|duplicate key/iu.test(message);
 }
 
 function errorText(error: unknown): string {

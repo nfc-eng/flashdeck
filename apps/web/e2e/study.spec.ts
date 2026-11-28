@@ -31,7 +31,7 @@ test("creates a deck from a paste and opens the share link", async ({
   await visitor.goto(share);
   const card = visitor.getByTestId("card");
   await expect(card).toBeVisible();
-  await expect(card).toContainText(/library|room|cat|animal/i);
+  await expect(card).toContainText(/library|room|cat|animal/iu);
   if (await visitor.getByTestId("show-answer").count()) {
     await visitor.getByTestId("show-answer").click();
     await visitor.getByTestId("got-it").click();
