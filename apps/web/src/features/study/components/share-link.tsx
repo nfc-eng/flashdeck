@@ -10,7 +10,7 @@ export function ShareLink({ url, title }: { url: string; title: string }) {
     <button
       type="button"
       data-testid="share"
-      className="min-h-12 min-w-12 px-3 text-base"
+      className="inline-flex min-h-12 min-w-12 items-center justify-end text-base font-semibold text-accent underline underline-offset-4 decoration-2"
       onClick={() => {
         const share =
           typeof navigator.share === "function"

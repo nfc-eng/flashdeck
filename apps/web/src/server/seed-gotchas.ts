@@ -60,7 +60,7 @@ async function addGotcha(
       definition: gotcha.expected,
       snippet: gotcha.code,
     },
-    distractors: [],
+    distractors: gotchas.filter((item) => item !== gotcha).map((item) => item.expected),
     random: Math.random,
   });
   for (const draft of drafts) {

@@ -58,7 +58,7 @@ function StudyPlay(props: {
       <StudyBar count={count} shareUrl={bundle.shareUrl} title={bundle.title} />
       <div
         data-testid="stage"
-        className="min-h-0"
+        className="stage min-h-0"
         style={{ touchAction: "pan-y" }}
         onPointerDown={swipe.down}
         onPointerMove={swipe.move}
@@ -100,11 +100,16 @@ function StudyPlay(props: {
 
 function StudyBar(props: { count: string; shareUrl: string; title: string }) {
   return (
-    <header className="flex items-center justify-between px-4 py-3">
-      <Link href="/" className="min-h-12 min-w-12 content-center text-base">
+    <header className="flex items-center justify-between gap-3 border-b-4 border-ink px-4">
+      <Link
+        href="/"
+        className="inline-flex min-h-12 items-center text-base font-semibold text-accent underline underline-offset-4 decoration-2"
+      >
         Close
       </Link>
-      <p aria-live="polite">{props.count}</p>
+      <p aria-live="polite" className="font-mono text-2xl text-accent">
+        {props.count}
+      </p>
       <ShareLink url={props.shareUrl} title={props.title} />
     </header>
   );
@@ -126,26 +131,24 @@ function RoundDone(props: {
 }) {
   const cards = props.roundSize === 1 ? "1 card" : `${props.roundSize} cards`;
   return (
-    <section className="grid min-h-dvh place-items-center p-6">
-      <div className="grid w-full max-w-sm gap-3">
-        <h1 className="font-serif text-3xl">Round done</h1>
-        <p className="text-base">You finished {cards} in this round.</p>
-        <button
-          type="button"
-          data-tap
-          className="min-h-12 bg-ink px-4 text-base text-card"
-          onClick={props.onContinue}
-        >
-          Keep going
-        </button>
-        <Link
-          href={`/c/${props.deckId}`}
-          data-tap
-          className="flex min-h-12 items-center justify-center border border-ink px-4 text-base"
-        >
-          Stop for now
-        </Link>
-      </div>
+    <section className="mx-auto grid min-h-dvh w-full max-w-xl content-start gap-4 p-4">
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Round done</h1>
+      <p className="text-base">You finished {cards} in this round.</p>
+      <button
+        type="button"
+        data-tap
+        className="min-h-14 bg-ink px-4 text-start text-base font-semibold text-card"
+        onClick={props.onContinue}
+      >
+        Keep going
+      </button>
+      <Link
+        href={`/c/${props.deckId}`}
+        data-tap
+        className="inline-flex min-h-14 items-center border-2 border-ink px-4 text-start text-base font-semibold"
+      >
+        Stop for now
+      </Link>
     </section>
   );
 }

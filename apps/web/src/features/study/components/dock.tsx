@@ -29,11 +29,11 @@ export function Dock(props: {
 
 function UndoButton({ disabled, onUndo }: { disabled: boolean; onUndo: () => void }) {
   return (
-    <div className="flex items-start self-start">
+    <div className="flex min-h-12 items-center">
       <button
         type="button"
         data-testid="undo"
-        className="h-11 max-h-11 min-w-11 shrink-0 self-start border border-ink bg-card px-3 text-base disabled:text-muted"
+        className={`h-12 min-w-12 px-3 text-base ${disabled ? "invisible" : ""}`}
         disabled={disabled}
         onClick={onUndo}
       >
@@ -62,7 +62,7 @@ function DockStep(props: {
       <button
         type="button"
         data-testid="show-answer"
-        className="min-h-12 bg-ink text-base text-card"
+        className="min-h-14 bg-ink px-4 text-start text-base font-semibold text-card"
         onClick={props.onReveal}
       >
         Show answer
@@ -84,7 +84,7 @@ function DockStep(props: {
     <button
       type="button"
       data-testid="next-card"
-      className="min-h-12 bg-ink text-base text-card"
+      className="min-h-14 bg-ink px-4 text-start text-base font-semibold text-card"
       onClick={props.onNext}
     >
       Next card
@@ -98,7 +98,7 @@ function GradeButtons({ onSwipe }: { onSwipe: (swipe: "left" | "right") => void 
       <button
         type="button"
         data-testid="miss"
-        className="min-h-12 border border-ink bg-miss-bg text-base text-miss"
+        className="min-h-14 border-2 border-ink bg-miss-bg px-4 text-start text-base text-miss"
         onClick={() => onSwipe("left")}
       >
         {"Didn't get it"}
@@ -106,7 +106,7 @@ function GradeButtons({ onSwipe }: { onSwipe: (swipe: "left" | "right") => void 
       <button
         type="button"
         data-testid="got-it"
-        className="min-h-12 border border-ink bg-good-bg text-base text-good"
+        className="min-h-14 border-2 border-ink bg-good-bg px-4 text-start text-base text-good"
         onClick={() => onSwipe("right")}
       >
         Got it
@@ -123,13 +123,13 @@ function Attempt(props: {
 }) {
   if (props.face.choices) {
     return (
-      <div className="grid gap-2">
+      <div className="grid gap-1">
         {props.face.choices.map((choice) => (
           <button
             key={choice}
             type="button"
             data-testid="choice"
-            className="min-h-12 border border-ink bg-card text-start text-base"
+            className="min-h-11 border-2 border-ink bg-card px-3 text-start text-base font-normal"
             onClick={() => {
               props.onAttempt(choice);
               props.onLock();
@@ -149,14 +149,14 @@ function Attempt(props: {
       <textarea
         id="prediction"
         data-testid="prediction"
-        className="min-h-12 border border-ink bg-card p-3 font-mono text-base"
+        className="min-h-12 border-2 border-ink bg-card p-3 font-mono text-base"
         value={props.attempt}
         onChange={(event) => props.onAttempt(event.target.value)}
       />
       <button
         type="button"
         data-testid="lock-answer"
-        className="min-h-12 bg-ink text-card text-base"
+        className="min-h-14 bg-ink px-4 text-start text-base font-semibold text-card"
         onClick={props.onLock}
       >
         Lock answer

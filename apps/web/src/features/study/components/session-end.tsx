@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-const home = "mt-6 inline-block min-h-12 bg-ink px-4 py-3 text-base text-card";
+const home =
+  "mt-6 inline-flex min-h-14 items-center bg-ink px-4 text-start text-base font-semibold text-card";
 
 export function SessionEnd(props: {
   reviewed: number;
@@ -9,10 +10,12 @@ export function SessionEnd(props: {
 }) {
   const ending = endCopy(props.reviewed, props.leftOut, props.title);
   return (
-    <section className="grid min-h-dvh place-items-center p-6">
+    <section className="mx-auto grid min-h-dvh w-full max-w-xl content-start gap-3 p-4">
       <div>
-        <h1 className="font-serif text-3xl">{ending.heading}</h1>
-        <p className="mt-3 max-w-sm text-base">{ending.detail}</p>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          {ending.heading}
+        </h1>
+        <p className="mt-3 text-base">{ending.detail}</p>
         <Link href="/" className={home}>
           Back to collections
         </Link>
