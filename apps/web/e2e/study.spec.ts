@@ -76,14 +76,16 @@ test("a right swipe opens the confidence strip", async ({ page }) => {
 });
 
 async function rateOnce(page: Page) {
-  const show = page.getByTestId("show-answer");
-  const choice = page.getByTestId("choice").first();
-  await expect(show.or(choice)).toBeVisible();
-  if (await show.isVisible()) await show.click();
-  if (await choice.isVisible()) await choice.click();
-  const gotIt = page.getByTestId("got-it");
   const confidence = page.getByTestId("confidence-4");
-  await expect(gotIt.or(confidence)).toBeVisible();
-  if (await gotIt.isVisible()) await gotIt.click();
+  await expect(async () => {
+    if (await confidence.isVisible()) return;
+    const gotIt = page.getByTestId("got-it");
+    const choice = page.getByTestId("choice").first();
+    const show = page.getByTestId("show-answer");
+    if (await gotIt.isVisible()) await gotIt.click({ timeout: 2000 });
+    else if (await choice.isVisible()) await choice.click({ timeout: 2000 });
+    else if (await show.isVisible()) await show.click({ timeout: 2000 });
+    await expect(confidence).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 15000 });
   await confidence.click();
 }
