@@ -9,10 +9,15 @@ test("studies a code card with confidence before the output", async ({ page }) =
   await page.getByTestId("prediction").fill("12");
   await page.getByTestId("lock-answer").click();
   await expect(page.getByTestId("answer")).toHaveCount(0);
+  await expect(page.getByText("Your answer: 12")).toBeVisible();
+  const light = await new AxeBuilder({ page }).analyze();
+  expect(light.violations).toEqual([]);
+  await page.emulateMedia({ colorScheme: "dark" });
+  const dark = await new AxeBuilder({ page }).analyze();
+  expect(dark.violations).toEqual([]);
+  await page.emulateMedia({ colorScheme: "light" });
   await page.getByTestId("confidence-4").click();
   await expect(page.getByTestId("answer")).toBeVisible();
-  const axe = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
-  expect(axe.violations).toEqual([]);
 });
 
 test("creates a deck from a paste and opens the share link", async ({
@@ -80,9 +85,19 @@ test("a right swipe opens the confidence strip", async ({ page }) => {
   if (!box) throw new Error("stage missing");
   await page.mouse.move(box.x + 24, box.y + box.height / 2);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height / 2, {
-    steps: 12,
+  await page.mouse.move(box.x + 114, box.y + box.height / 2, { steps: 8 });
+  const fit = await page.evaluate(() => {
+    const root = document.documentElement;
+    const chip = document.querySelector("[data-testid=swipe-chip]");
+    return {
+      scroll: root.scrollWidth,
+      client: root.clientWidth,
+      left: chip?.getBoundingClientRect().left ?? 9999,
+      inner: window.innerWidth,
+    };
   });
+  expect(fit.scroll).toBe(fit.client);
+  expect(fit.left).toBeLessThan(fit.inner);
   await page.mouse.up();
   await expect(page.getByTestId("confidence-4")).toBeVisible();
 });

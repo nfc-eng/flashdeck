@@ -10,6 +10,7 @@ export function CardStage(props: {
   deckTitle: string;
   phase: string;
   pending: SwipeSide | null;
+  attempt: string;
   offset: number;
   rotation: number;
   dragging: boolean;
@@ -27,7 +28,15 @@ export function CardStage(props: {
       className={`card-motion flex min-h-0 flex-col overflow-y-auto p-5 ${fill}`}
       style={props.offset === 0 ? undefined : dragStyle(props.offset, props.rotation)}
     >
-      <CardCopy {...props} chip={showChip(props.offset, props.pending)} />
+      <CardCopy
+        face={props.face}
+        showAnswer={props.showAnswer}
+        deckTitle={props.deckTitle}
+        phase={props.phase}
+        pending={props.pending}
+        attempt={props.attempt}
+        chip={showChip(props.offset, props.pending)}
+      />
     </article>
   );
 }
@@ -42,20 +51,27 @@ function CardCopy(props: {
   deckTitle: string;
   phase: string;
   pending: SwipeSide | null;
+  attempt: string;
   chip: "good" | "miss" | null;
 }) {
+  const side = props.chip === "miss" ? "justify-end" : "justify-start";
   return (
     <>
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <p className="text-sm font-semibold text-muted">{props.deckTitle}</p>
+      <div className={`mb-3 flex min-h-7 ${side}`}>
         <Chip chip={props.chip} />
       </div>
+      <p className="mb-4 text-sm font-semibold text-muted">{props.deckTitle}</p>
       <h1
         className={`font-display font-semibold tracking-tight text-balance ${promptClass(props.face.prompt)}`}
       >
         {props.face.prompt}
       </h1>
       {props.face.snippet ? <SnippetView code={props.face.snippet} /> : null}
+      {props.phase === "rate" && props.attempt ? (
+        <p className="mt-4 border-t-2 border-ink pt-4 font-mono text-base">
+          Your answer: {props.attempt}
+        </p>
+      ) : null}
       <Result phase={props.phase} pending={props.pending} />
       {props.showAnswer ? (
         <p
@@ -70,9 +86,26 @@ function CardCopy(props: {
 }
 
 function Chip({ chip }: { chip: "good" | "miss" | null }) {
-  if (chip === "good") return <p className="text-lg font-semibold text-good">Got it</p>;
-  if (chip === "miss")
-    return <p className="text-lg font-semibold text-miss">Didn’t get it</p>;
+  if (chip === "good") {
+    return (
+      <p
+        data-testid="swipe-chip"
+        className="whitespace-nowrap text-lg font-semibold text-good"
+      >
+        Got it
+      </p>
+    );
+  }
+  if (chip === "miss") {
+    return (
+      <p
+        data-testid="swipe-chip"
+        className="whitespace-nowrap text-lg font-semibold text-miss"
+      >
+        Didn’t get it
+      </p>
+    );
+  }
   return null;
 }
 

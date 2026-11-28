@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export default function HomeError({
   error,
   reset,
@@ -10,11 +12,17 @@ export default function HomeError({
   void error;
   return (
     <main className="mx-auto grid max-w-xl gap-4 p-4">
-      <p className="border-b-4 border-ink py-4 font-display text-lg font-bold tracking-tight">
-        Flashdeck
-      </p>
+      <header className="flex items-center justify-between border-b-4 border-ink">
+        <p className="py-4 font-display text-lg font-bold tracking-tight">Flashdeck</p>
+        <Link
+          href="/measure"
+          className="inline-flex min-h-12 min-w-12 items-center justify-end text-base font-semibold text-accent underline underline-offset-4 decoration-2"
+        >
+          Stats
+        </Link>
+      </header>
       <h1 className="font-display text-2xl font-semibold tracking-tight">
-        We couldn’t load your decks
+        We couldn’t load your collections
       </h1>
       <p className="text-pretty text-base">Check your connection, then try again.</p>
       <button

@@ -24,11 +24,13 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(appOrigin()),
   title: "Flashdeck",
-  description: "Make a deck, share the link, review it on a schedule.",
+  description: "Make a collection, share the link, review it on a schedule.",
   appleWebApp: { capable: true, title: "Flashdeck", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: themePaper },
     { media: "(prefers-color-scheme: dark)", color: themeDarkPaper },
@@ -45,7 +47,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <div id="content">{children}</div>
+        <div id="content" tabIndex={-1}>
+          {children}
+        </div>
       </body>
     </html>
   );

@@ -19,6 +19,9 @@ export default async function MeasurePage(props: {
   const empty = mine.holdout.seen + mine.variant.seen === 0;
   return (
     <main className="mx-auto grid max-w-xl gap-6 p-4">
+      <Link href="/" className="inline-flex min-h-12 items-center text-base">
+        Close
+      </Link>
       <h1 className="font-display text-2xl font-semibold tracking-tight">My stats</h1>
       {empty ? (
         <EmptyStats />
@@ -32,11 +35,7 @@ export default async function MeasurePage(props: {
           </h2>
           <RatesTable holdout={all.holdout} variant={all.variant} kinds={all.kinds} />
         </section>
-      ) : (
-        <p className="text-base text-muted">
-          The all-learner table is limited to admins.
-        </p>
-      )}
+      ) : null}
     </main>
   );
 }
@@ -44,7 +43,9 @@ export default async function MeasurePage(props: {
 function EmptyStats() {
   return (
     <div className="grid gap-4">
-      <p className="text-pretty text-base">No reviews yet</p>
+      <h2 className="font-display text-2xl font-semibold tracking-tight">
+        No reviews yet
+      </h2>
       <p className="text-pretty text-base text-muted">
         Study a deck and your recall rates show up here.
       </p>

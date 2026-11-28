@@ -24,7 +24,10 @@ export default function StudyError({
         >
           Try again
         </button>
-        <Link href="/" className="inline-flex min-h-12 items-center text-base">
+        <Link
+          href="/"
+          className="inline-flex min-h-12 items-center text-base font-semibold text-accent underline underline-offset-4 decoration-2"
+        >
           Back to decks
         </Link>
       </div>

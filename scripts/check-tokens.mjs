@@ -22,5 +22,9 @@ function scan(file) {
   for (const match of source.matchAll(/className=(?:"([^"]+)"|\{`([^`]*)`\})/gu)) {
     const value = match[1] ?? match[2] ?? "";
     if (value.includes("[")) failures.push(`${file} uses an arbitrary class: ${value}`);
+    if (/\bfont-serif\b/u.test(value)) failures.push(`${file} uses font-serif`);
+    if (/\brounded\b/u.test(value)) failures.push(`${file} uses a radius class`);
+    if (/\bshadow\b/u.test(value)) failures.push(`${file} uses a shadow class`);
+    if (/(^|\s)border(\s|$)/u.test(value)) failures.push(`${file} uses a 1px border`);
   }
 }

@@ -6,7 +6,20 @@ test("dock controls, close, and share are at least 44px", async ({ page }) => {
   await expectMin(page.getByRole("link", { name: "Close" }), 44, 44);
   await expectMin(page.getByTestId("share"), 44, 44);
   await expectMin(page.getByTestId("confidence-5"), 104, 56);
+  await expectOneLine(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await expectOneLine(page);
+  const spacing = await page.evaluate(
+    () => getComputedStyle(document.body).wordSpacing,
+  );
+  expect(Number(spacing.replace("px", ""))).toBeGreaterThan(1);
 });
+
+async function expectOneLine(page: Page) {
+  const label = page.getByTestId("confidence-5").locator("span").nth(1);
+  const box = await label.boundingBox();
+  expect(box?.height ?? 99).toBeLessThanOrEqual(24);
+}
 
 async function openRating(page: Page) {
   await page.goto("/");

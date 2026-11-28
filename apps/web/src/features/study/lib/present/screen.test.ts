@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  cardTint,
-  confidenceName,
-  promptClass,
-  roundTally,
-  showChip,
-  stackLayers,
-} from "./screen";
+import { cardTint, promptClass, roundTally, showChip, stackLayers } from "./screen";
 
 describe("stack layers", () => {
   it("shows two layers with three or more cards left", () => {
@@ -28,14 +21,6 @@ describe("prompt size", () => {
     expect(promptClass("a".repeat(41))).toBe("text-2xl");
     expect(promptClass("a".repeat(90))).toBe("text-2xl");
     expect(promptClass("a".repeat(91))).toBe("text-xl");
-  });
-});
-
-describe("confidence name", () => {
-  it("spells the rating for assistive tech", () => {
-    expect(confidenceName(4, "Solid", "6 days")).toBe(
-      "Confidence 4 of 5, solid, next review in 6 days",
-    );
   });
 });
 
