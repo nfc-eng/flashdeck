@@ -77,6 +77,6 @@ test("given an empty paste, when /new opens, then the helper names the formats",
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/new");
   await expect(
-    page.getByText("Paste JSON, CSV, or one card per line: front, back"),
+    page.getByText("One card per line: front, back. JSON or CSV works too."),
   ).toBeVisible();
 });

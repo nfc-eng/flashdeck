@@ -16,6 +16,6 @@ describe("paste notices", () => {
   });
 
   it("given an empty paste, when the helper is shown, then it names the formats", () => {
-    expect(emptyHint).toBe("Paste JSON, CSV, or one card per line: front, back");
+    expect(emptyHint).toBe("One card per line: front, back. JSON or CSV works too.");
   });
 });

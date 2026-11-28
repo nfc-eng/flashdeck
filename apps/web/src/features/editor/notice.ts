@@ -6,4 +6,4 @@ export function skipNotice(count: number): string | null {
   return `${count} ${rows} ${verb} a front and a back. ${pronoun} will be skipped.`;
 }
 
-export const emptyHint = "Paste JSON, CSV, or one card per line: front, back";
+export const emptyHint = "One card per line: front, back. JSON or CSV works too.";

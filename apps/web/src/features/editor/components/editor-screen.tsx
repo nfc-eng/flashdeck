@@ -35,7 +35,9 @@ export function EditorScreen() {
           setRows([]);
         }}
       />
-      {paste.trim() === "" ? <p className="text-base text-muted">{emptyHint}</p> : null}
+      {paste.trim() === "" ? (
+        <p className="text-pretty text-base text-muted">{emptyHint}</p>
+      ) : null}
       <RowList preview={preview} onRows={setRows} />
       {notice ? <SkipNote text={notice} /> : null}
       <button
