@@ -3,6 +3,8 @@ import { ImageResponse } from "next/og";
 import { cardsInDeck, shareByCode } from "@flashdeck/db";
 import { database } from "@/server/db";
 
+import { themeInk, themePaper } from "../../manifest";
+
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -14,8 +16,8 @@ export default async function Image(props: { params: Promise<{ code: string }> }
   return new ImageResponse(
     <div
       style={{
-        background: "#e3e6e1",
-        color: "#17211c",
+        background: themePaper,
+        color: themeInk,
         width: "100%",
         height: "100%",
         display: "flex",

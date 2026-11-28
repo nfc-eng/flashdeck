@@ -3,21 +3,23 @@ import { ImageResponse } from "next/og";
 export const size = { width: 512, height: 512 };
 export const contentType = "image/png";
 
+// Ink square and a paper F. The image response cannot read CSS variables.
 export default function Icon() {
   return new ImageResponse(
     <div
       style={{
         width: "100%",
         height: "100%",
-        background: "#17211c",
-        color: "#f6f6f3",
+        background: "#0b0b0b",
+        color: "#fdfdfd",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontSize: 180,
+        fontSize: 280,
+        fontWeight: 700,
       }}
     >
-      Fd
+      F
     </div>,
     size,
   );
