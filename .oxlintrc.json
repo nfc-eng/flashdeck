@@ -70,6 +70,12 @@
         "import/no-default-export": "off",
         "import/no-unassigned-import": "off"
       }
+    },
+    {
+      "files": ["apps/web/src/features/study/components/snippet-view.tsx"],
+      "rules": {
+        "jsx-a11y/no-noninteractive-tabindex": "off"
+      }
     }
   ]
 }

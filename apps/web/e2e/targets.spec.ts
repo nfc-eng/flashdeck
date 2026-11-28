@@ -1,16 +1,35 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("dock controls are at least 44px", async ({ page }) => {
+test("dock controls, close, and share are at least 44px", async ({ page }) => {
+  await openRating(page);
+  await expectDock(page);
+  await expectMin(page.getByRole("link", { name: "Close" }), 44, 44);
+  await expectMin(page.getByTestId("share"), 44, 44);
+  await expectMin(page.getByTestId("confidence-5"), 104, 56);
+});
+
+async function openRating(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "JavaScript gotchas" }).click();
   await page.getByTestId("prediction").fill("12");
   await page.getByTestId("lock-answer").click();
+}
+
+async function expectDock(page: Page) {
   const buttons = page.locator("[data-dock] button");
   const count = await buttons.count();
   expect(count).toBeGreaterThan(0);
   for (let index = 0; index < count; index += 1) {
-    const box = await buttons.nth(index).boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    await expectMin(buttons.nth(index), 44, 44);
   }
-});
+}
+
+async function expectMin(
+  locator: ReturnType<Page["locator"]> | ReturnType<Page["getByTestId"]>,
+  height: number,
+  width: number,
+) {
+  const box = await locator.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(height);
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(width);
+}

@@ -1,119 +1,112 @@
 "use client";
 
-import Link from "next/link";
-
-import { useCardSwipe } from "../hooks/use-card-swipe";
-import { useOfflineSync } from "../hooks/use-offline-sync";
+import { useGesture } from "../hooks/use-gesture";
+import { useReview } from "../hooks/use-review";
 import { useStudy } from "../hooks/use-study";
-import { androidPulse } from "../lib/haptics";
-import { CardStage } from "./card-stage";
-import { Dock } from "./dock";
-import { ShareLink } from "./share-link";
+import { roundTally } from "../lib/present/screen";
 import type { StudyBundle } from "../lib/types";
+import { CardStage } from "./card-stage";
+import { Counter, StudyHeader } from "./counter";
+import { Dock } from "./dock";
+import { Stack } from "./stack";
+import { NothingDue, RoundDone, SessionDone } from "./study-states";
+
+type Study = ReturnType<typeof useStudy>;
+type Gesture = ReturnType<typeof useGesture>;
+type Review = ReturnType<typeof useReview>;
 
 export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
-  useOfflineSync();
   const study = useStudy(bundle);
-  const swipe = useCardSwipe(study.model.phase === "answer", study.swipe, androidPulse);
-  const count = `${bundle.cards.length - study.model.queue.length + 1} of ${bundle.cards.length}`;
+  const gesture = useGesture(study.model.phase === "answer", study.swipe);
+  const review = useReview(study);
+  if (study.model.phase === "summary") return <RoundView study={study} />;
   if (!study.card || !study.face || study.model.phase === "done") {
-    return <Done title={bundle.title} />;
+    return finished(bundle.title, study.model.reviewed);
   }
-  if (study.model.phase === "summary")
-    return <RoundDone onContinue={study.keepGoing} />;
+  return <Session bundle={bundle} study={study} gesture={gesture} review={review} />;
+}
+
+function finished(title: string, reviewed: number) {
+  if (reviewed === 0) return <NothingDue title={title} />;
+  return <SessionDone reviewed={reviewed} />;
+}
+
+function RoundView({ study }: { study: Study }) {
+  const tally = roundTally(
+    study.model.history.map((row) => row.pendingSwipe),
+    study.model.roundSize,
+  );
+  return (
+    <RoundDone
+      cards={study.model.roundSize}
+      hits={tally?.hits ?? null}
+      misses={tally?.misses ?? null}
+      warn={tally?.warn ?? false}
+      onContinue={study.keepGoing}
+    />
+  );
+}
+
+function Session(props: {
+  bundle: StudyBundle;
+  study: Study;
+  gesture: Gesture;
+  review: Review;
+}) {
+  const card = props.study.card;
+  const face = props.study.face;
+  if (!card || !face) return null;
+  const index = props.bundle.cards.length - props.study.model.queue.length + 1;
   return (
     <main className="study-grid">
-      <header className="flex items-center justify-between px-4 py-3">
-        <Link href="/" className="min-h-12 min-w-12 content-center text-base">
-          Close
-        </Link>
-        <p aria-live="polite">{count}</p>
-        <ShareLink url={bundle.shareUrl} title={bundle.title} />
-      </header>
+      <StudyHeader bundle={props.bundle} online={props.gesture.online} />
+      <Counter index={index} total={props.bundle.cards.length} />
       <div
         data-testid="stage"
-        className="min-h-0"
-        style={{ touchAction: "pan-y" }}
-        onPointerDown={swipe.down}
-        onPointerMove={swipe.move}
-        onPointerUp={swipe.up}
+        className="stage"
+        onPointerDown={props.gesture.swipe.down}
+        onPointerMove={props.gesture.swipe.move}
+        onPointerUp={props.gesture.swipe.up}
       >
-        <CardStage
-          face={study.face}
-          showAnswer={answerVisible(
-            study.model.phase,
-            study.model.showAnswer,
-            study.model.pendingSwipe,
-          )}
-          deckTitle={study.card.deckTitle}
-          note={study.model.note}
-          offset={swipe.offset}
-          rotation={swipe.rotation}
-        />
+        <Stack remaining={props.study.model.queue.length}>
+          <CardStage
+            key={`${card.id}-${props.study.model.reviewed}`}
+            face={face}
+            showAnswer={answerVisible(props.study)}
+            deckTitle={card.deckTitle}
+            phase={props.study.model.phase}
+            pending={props.study.model.pendingSwipe}
+            offset={props.gesture.swipe.offset}
+            rotation={props.gesture.swipe.rotation}
+            dragging={props.gesture.swipe.dragging}
+            exit={props.review.exit}
+          />
+        </Stack>
       </div>
       <Dock
-        phase={study.model.phase}
-        face={study.face}
-        attempt={study.model.attempt}
-        gaps={["10 min", "1 day", "3 days", "6 days", "2 wk"]}
-        canUndo={study.model.history.length > 0}
-        onAttempt={study.setAttempt}
-        onLock={study.lock}
-        onReveal={study.reveal}
-        onSwipe={study.swipe}
-        onRate={(confidence) => {
-          androidPulse();
-          study.rate(confidence);
-        }}
-        onUndo={study.undo}
-        onNext={study.next}
+        phase={dockPhase(props.study.model.phase)}
+        face={face}
+        attempt={props.study.model.attempt}
+        canUndo={props.study.model.history.length > 0}
+        onAttempt={props.study.setAttempt}
+        onLock={props.study.lock}
+        onReveal={props.study.reveal}
+        onSwipe={props.study.swipe}
+        onRate={props.review.rate}
+        onUndo={props.study.undo}
+        onNext={props.review.onNext}
       />
     </main>
   );
 }
 
-function answerVisible(
-  phase: string,
-  showAnswer: boolean,
-  pendingSwipe: "left" | "right" | null,
-): boolean {
+function answerVisible(study: Study): boolean {
+  const { phase, showAnswer, pendingSwipe } = study.model;
   if (showAnswer || phase === "feedback" || phase === "answer") return true;
   return phase === "rate" && pendingSwipe !== null;
 }
 
-function RoundDone({ onContinue }: { onContinue: () => void }) {
-  return (
-    <section className="grid min-h-dvh place-items-center p-6">
-      <div>
-        <h1 className="font-serif text-3xl">Round done</h1>
-        <p className="mt-3 text-base">You finished 15 cards in this round.</p>
-        <button
-          type="button"
-          className="mt-6 min-h-12 bg-ink px-4 text-card"
-          onClick={onContinue}
-        >
-          Keep going
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function Done({ title }: { title: string }) {
-  return (
-    <section className="grid min-h-dvh place-items-center p-6">
-      <div>
-        <h1 className="font-serif text-3xl">Done for today</h1>
-        <p className="mt-3 max-w-sm text-base">
-          You finished the cards in {title}. The next ones come back on the schedule.
-        </p>
-        <Link
-          href="/"
-          className="mt-6 inline-block min-h-12 bg-ink px-4 py-3 text-card"
-        >
-          Back to decks
-        </Link>
-      </div>
-    </section>
-  );
+function dockPhase(phase: Study["model"]["phase"]) {
+  if (phase === "summary" || phase === "done") return "ask" as const;
+  return phase;
 }

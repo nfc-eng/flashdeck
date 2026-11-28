@@ -232,4 +232,8 @@ body {
     transition: opacity var(--duration-fade) var(--ease-card);
     transform: none !important;
   }
+
+  .card-motion[data-exit] {
+    opacity: 0;
+  }
 }
