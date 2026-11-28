@@ -12,9 +12,7 @@ export default function NewCollectionPage() {
       >
         Close
       </Link>
-      <h1 className="font-display text-2xl font-semibold tracking-tight">
-        New collection
-      </h1>
+      <h1 className="font-display text-2xl font-semibold track">New collection</h1>
       <NameForm />
     </main>
   );

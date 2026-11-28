@@ -20,9 +20,7 @@ export function CollectionScreen({ view }: { view: CollectionView }) {
         >
           Collections
         </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">
-          {view.title}
-        </h1>
+        <h1 className="font-display text-2xl font-semibold track">{view.title}</h1>
         <p className="text-base text-muted" data-testid="collection-counts">
           {cardCount(view.count)}, {view.due} due
         </p>

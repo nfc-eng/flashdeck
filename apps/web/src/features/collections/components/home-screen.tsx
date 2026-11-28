@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import type { CollectionSummary } from "@flashdeck/db";
 
+import { AppHeader } from "./app-header";
 import { SampleButton } from "./sample-button";
 
 export type HomeCollection = CollectionSummary & { queued: number };
@@ -20,17 +21,7 @@ export function HomeScreen({ collections }: { collections: HomeCollection[] }) {
   const lead = fullest(collections);
   return (
     <main className="mx-auto grid max-w-xl gap-6 p-4 pb-24">
-      <header className="flex items-center justify-between border-b-4 border-ink">
-        <h1 className="py-4 font-display text-lg font-bold tracking-tight">
-          Flashdeck
-        </h1>
-        <Link
-          href="/measure"
-          className="inline-flex min-h-12 items-center text-base font-semibold text-accent underline underline-offset-4 decoration-2"
-        >
-          Recall rates
-        </Link>
-      </header>
+      <AppHeader />
       <Lead queued={queued} caughtUp={collections.length > 0 && queued === 0} />
       {queued > 0 && lead ? (
         <Link
@@ -63,17 +54,13 @@ function Lead({ queued, caughtUp }: { queued: number; caughtUp: boolean }) {
   if (queued > 0) {
     const label = queued === 1 ? "1 to study" : `${queued} to study`;
     return (
-      <h2 className="font-display text-2xl font-semibold tracking-tight text-accent">
-        {label}
-      </h2>
+      <h2 className="track font-display text-2xl font-semibold text-accent">{label}</h2>
     );
   }
   if (!caughtUp) return null;
   return (
     <div className="grid gap-2">
-      <h2 className="font-display text-2xl font-semibold tracking-tight">
-        Nothing due
-      </h2>
+      <h2 className="track font-display text-2xl font-semibold">Nothing due</h2>
       <p className="text-base text-muted">Cards come back on their schedule.</p>
     </div>
   );
@@ -109,7 +96,10 @@ function DeckList({ collections }: { collections: HomeCollection[] }) {
           >
             <span className="grid min-w-0">
               <p className="text-lg font-semibold">{collection.title}</p>
-              <p className="text-base font-normal text-muted">
+              <p
+                className="text-base font-normal text-muted"
+                data-testid="row-sublabel"
+              >
                 {collection.cards === 1 ? "1 card" : `${collection.cards} cards`}
               </p>
             </span>

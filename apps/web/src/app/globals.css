@@ -67,6 +67,7 @@ body {
   font-size: 1rem;
   line-height: 1.5;
   font-family: var(--font-sans);
+  letter-spacing: normal;
   word-spacing: 0.08em;
   text-rendering: geometricprecision;
 }
@@ -86,13 +87,33 @@ code,
   font-stretch: 80%;
 }
 
+.track,
+.count {
+  letter-spacing: -0.02em;
+  font-variant-ligatures: none;
+}
+
+.count {
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (height <= 700px) {
+  .count {
+    font-size: 40px;
+  }
+}
+
 .study-grid {
   display: grid;
   width: 100%;
   min-width: 0;
+  height: 100dvh;
   min-height: 100dvh;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(15rem, 1fr) auto;
+  grid-template-rows: auto auto minmax(15rem, 1fr) auto;
 }
 
 .study-grid > * {
@@ -100,6 +121,11 @@ code,
 }
 
 @layer base {
+  :where(button, a, label, p, li, input, textarea, span) {
+    letter-spacing: normal;
+    word-spacing: inherit;
+  }
+
   :where(main *) {
     min-width: 0;
   }

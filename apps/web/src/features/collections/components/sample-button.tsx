@@ -1,5 +1,6 @@
 "use client";
 
+import { gotchas } from "@/features/run-it";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -23,8 +24,11 @@ export function SampleButton() {
       }}
     >
       <span className="block">JavaScript gotchas</span>
-      <span className="block text-sm font-normal text-muted">
-        JavaScript gotchas to try the app
+      <span
+        className="block text-base font-normal text-muted"
+        data-testid="sample-count"
+      >
+        {`${gotchas.length} cards to try the app`}
       </span>
     </button>
   );

@@ -39,5 +39,8 @@ test("an import row error is announced", async ({ page }) => {
   const body = (await created.json()) as { id: string };
   await page.goto(`/c/${body.id}/import`);
   await page.getByTestId("import-paste").fill("only-front");
-  await expect(page.locator("p[role='alert']")).toContainText("no back");
+  await expect(page.locator("p[role='alert']")).toHaveText(
+    "1 row needs a front and a back. It will be skipped.",
+  );
+  await expect(page.getByTestId("import-issue")).toContainText("no back");
 });

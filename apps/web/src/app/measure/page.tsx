@@ -26,14 +26,12 @@ export default async function MeasurePage(props: {
         Collections
       </Link>
       <section>
-        <h1 className="mb-3 font-display text-2xl font-semibold tracking-tight">
-          My stats
-        </h1>
+        <h1 className="mb-3 font-display text-2xl font-semibold track">My stats</h1>
         <RatesTable holdout={mine.holdout} variant={mine.variant} kinds={mine.kinds} />
       </section>
       {all ? (
         <section>
-          <h2 className="mb-3 font-display text-2xl font-semibold tracking-tight">
+          <h2 className="mb-3 font-display text-2xl font-semibold track">
             All learners
           </h2>
           <RatesTable holdout={all.holdout} variant={all.variant} kinds={all.kinds} />

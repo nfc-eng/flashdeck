@@ -23,7 +23,7 @@ export function ImportForm({ collectionId }: { collectionId: string }) {
       }
     >
       <label className="grid gap-2 text-base" htmlFor="import-paste">
-        Paste JSON, CSV, or front, back lines
+        Paste JSON, CSV, or one card per line: front, back
         <textarea
           id="import-paste"
           data-testid="import-paste"
@@ -129,14 +129,14 @@ function Preview(props: { cards: ImportCard[]; issues: ImportIssue[] }) {
           >
             <p className="font-mono text-sm">{numberOf(issue.row)}</p>
             <p className="text-base text-miss" data-testid="import-issue">
-              Row {issue.row}: {issue.message}
+              {`Row ${issue.row}: ${issue.message}`}
             </p>
           </li>
         ))}
       </ul>
       {props.issues.length > 0 ? (
         <p role="alert" className="border-l-4 border-miss pl-3 text-base text-miss">
-          {props.issues.map((issue) => `Row ${issue.row}: ${issue.message}`).join(" ")}
+          {issueSummary(props.issues.length)}
         </p>
       ) : null}
     </div>
@@ -165,6 +165,11 @@ function commitLabel(cards: number, issues: number): string {
   if (cards === 1) return "Add 1 card";
   if (cards === 0) return "Add cards";
   return `Add ${cards} cards`;
+}
+
+function issueSummary(count: number): string {
+  if (count === 1) return "1 row needs a front and a back. It will be skipped.";
+  return `${count} rows need a front and a back. They will be skipped.`;
 }
 
 function numberOf(row: number): string {

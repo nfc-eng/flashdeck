@@ -17,7 +17,7 @@ export default async function ImportPage(props: { params: Promise<{ id: string }
       >
         Back to collection
       </Link>
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Import</h1>
+      <h1 className="font-display text-2xl font-semibold track">Import</h1>
       <p className="text-base text-muted">{view.title}</p>
       <ImportForm collectionId={view.id} />
     </main>

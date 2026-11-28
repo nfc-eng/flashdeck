@@ -80,7 +80,7 @@ describe("collection screens", () => {
     expect(card).toContain("Save and add another");
     expect(card).toContain("Front");
     expect(card).toContain("Back");
-    expect(imported).toContain("Paste JSON, CSV, or front, back lines");
+    expect(imported).toContain("Paste JSON, CSV, or one card per line: front, back");
     expect(imported).not.toContain("front - back");
     expect(imported).toContain("Choose a file");
     expect(imported).toContain("Add cards");
@@ -93,7 +93,9 @@ describe("home screen", () => {
     expect(html).toContain("No collections yet.");
     expect(html).toContain("Try a sample");
     expect(html).toContain("JavaScript gotchas");
-    expect(html).toContain("Recall rates");
+    expect(html).toContain("Stats");
+    expect(html).toContain("cards to try the app");
+    expect(html).not.toContain("Recall rates");
     expect(html).not.toContain("Nothing due");
     expect(html).not.toContain("0 due");
     expect(html).not.toContain("None");
