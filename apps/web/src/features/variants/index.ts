@@ -1,0 +1,10 @@
+export { buildVariants } from "./lib/build";
+export type { SourceCard } from "./lib/build";
+export { clozeVariant } from "./lib/cloze";
+export { pickOneVariant } from "./lib/pick-one";
+export { reverseVariant } from "./lib/reverse";
+export { pickWeighted, selectVariant } from "./lib/select";
+export type { Selection } from "./lib/select";
+export { AUTO_GRADED } from "./lib/types";
+export type { StoredVariant, VariantDraft, VariantKind } from "./lib/types";
+export { weaknessFromGrades } from "./lib/weakness";
