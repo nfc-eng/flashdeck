@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { gradesForAll, gradesForDevice } from "@flashdeck/db";
 
 import { RatesTable, summarize } from "@/features/measure";
@@ -16,6 +18,9 @@ export default async function MeasurePage(props: {
   const all = admin ? summarize(await gradesForAll(db)) : null;
   return (
     <main className="mx-auto grid max-w-xl gap-8 p-4">
+      <Link href="/" data-tap className="flex min-h-12 items-center text-base">
+        Collections
+      </Link>
       <section>
         <h1 className="mb-3 font-serif text-3xl">My stats</h1>
         <RatesTable holdout={mine.holdout} variant={mine.variant} kinds={mine.kinds} />
