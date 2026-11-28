@@ -22,8 +22,10 @@ async function expectOneLine(page: Page) {
 }
 
 async function openRating(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: "JavaScript gotchas" }).click();
+  const seeded = await page.request.post("/api/seed");
+  expect(seeded.ok()).toBeTruthy();
+  const body = (await seeded.json()) as { deckId?: string };
+  await page.goto(`/study/${body.deckId}?face=predict-output`);
   await page.getByTestId("prediction").fill("12");
   await page.getByTestId("lock-answer").click();
 }
