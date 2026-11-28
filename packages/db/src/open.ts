@@ -118,7 +118,9 @@ async function hasFsrsState(
 
 function duplicateColumn(error: unknown): boolean {
   const message = errorText(error);
-  return /duplicate column|already exists|pg_type_typname|duplicate key/iu.test(message);
+  return /duplicate column|already exists|pg_type_typname|duplicate key/iu.test(
+    message,
+  );
 }
 
 function errorText(error: unknown): string {
