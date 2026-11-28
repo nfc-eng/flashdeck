@@ -1,5 +1,15 @@
 import { integerType, realType } from "./types";
 
+function rateBucketSql(dialect: "sqlite" | "pg"): string {
+  const int = integerType(dialect);
+  return `create table if not exists rate_buckets (
+    bucket_key text primary key,
+    tokens integer not null,
+    updated_at ${int} not null,
+    granted integer not null
+  )`;
+}
+
 export function reviewSql(dialect: "sqlite" | "pg"): string[] {
   const int = integerType(dialect);
   const real = realType(dialect);
@@ -50,6 +60,7 @@ export function reviewSql(dialect: "sqlite" | "pg"): string[] {
       updated_at ${int} not null,
       primary key (owner_key, card_id)
     )`,
+    rateBucketSql(dialect),
     `create table if not exists reports (
       id text primary key,
       share_code text not null,

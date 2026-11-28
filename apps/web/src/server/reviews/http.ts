@@ -1,10 +1,9 @@
-import type { AppDatabase } from "@flashdeck/db";
+import { reviewBucketKey, takeReviewToken, type AppDatabase } from "@flashdeck/db";
 
 import type { Identity } from "../owner";
 import { ownerKey } from "../owner";
 import { InputError, parseReview, type ReviewBody } from "../guard/input";
 import { readJson } from "../guard/json";
-import { allow, clientIp } from "../guard/limit";
 import type { ReviewCommand } from "./command";
 import { recordReview } from "./record";
 
@@ -14,19 +13,27 @@ export async function reviewResponse(
   db: AppDatabase,
 ): Promise<Response> {
   if (who.rejected) return json({ error: "Sign-in cookie was rejected." }, 401);
-  if (!allow(`review:${clientIp(request)}:${who.deviceId}`, Date.now())) {
-    return json({ error: "Too many requests." }, 429);
-  }
   try {
-    const saved = await recordReview(
+    const body = parseReview(await readJson(request));
+    const allowed = await takeReviewToken(
       db,
-      commandFrom(parseReview(await readJson(request)), who),
+      reviewBucketKey(body.deckId, who.deviceId),
+      Date.now(),
     );
+    if (!allowed) return tooMany();
+    const saved = await recordReview(db, commandFrom(body, who));
     return json({ ok: true, id: saved.id, duplicate: saved.duplicate }, 200);
   } catch (error) {
     if (error instanceof InputError) return json({ error: error.message }, 400);
     throw error;
   }
+}
+
+function tooMany(): Response {
+  return Response.json(
+    { error: "Too many requests." },
+    { status: 429, headers: { "retry-after": "1" } },
+  );
 }
 
 function commandFrom(body: ReviewBody, who: Identity): ReviewCommand {

@@ -20,6 +20,7 @@ export {
   saveCardState,
 } from "./repo/states";
 export type { CardStateInput, CardStateRow } from "./repo/states";
+export { reviewBucketKey, takeReviewToken } from "./repo/limits";
 export { countOpen, ensureShare, revokeShare, shareByCode } from "./repo/shares";
 export type { ShareRow } from "./repo/shares";
 export { insertVariant, variantsForDeck } from "./repo/variants";
