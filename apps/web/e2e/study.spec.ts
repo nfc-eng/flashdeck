@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test("studies a code card with confidence before the output", async ({ page }) => {
   await page.goto("/");
@@ -51,8 +51,7 @@ test("a pending swipe keeps its tint on the rating step", async ({ page }) => {
     .getByTestId("paste")
     .fill("tide\tthe rise and fall of the sea\nwave\ta moving ridge");
   await page.getByLabel("Deck title").fill("Shore");
-  await page.getByTestId("done").click();
-  await page.getByTestId("show-answer").click();
+  await openReverse(page);
   await page.getByTestId("got-it").click();
   await expect(page.getByTestId("card")).toHaveClass(/bg-good-bg/u);
   await expect(page.getByTestId("card")).toContainText("Got it");
@@ -64,8 +63,7 @@ test("a right swipe opens the confidence strip", async ({ page }) => {
   await page.goto("/new");
   await page.getByTestId("paste").fill("tide\tthe rise and fall of the sea");
   await page.getByLabel("Deck title").fill("Shore");
-  await page.getByTestId("done").click();
-  await page.getByTestId("show-answer").click();
+  await openReverse(page);
   const stage = page.getByTestId("stage");
   const box = await stage.boundingBox();
   if (!box) throw new Error("stage missing");
@@ -77,3 +75,13 @@ test("a right swipe opens the confidence strip", async ({ page }) => {
   await page.mouse.up();
   await expect(page.getByTestId("confidence-4")).toBeVisible();
 });
+
+async function openReverse(page: Page) {
+  await page.getByTestId("done").click();
+  await expect(page.getByTestId("card")).toBeVisible();
+  const url = new URL(page.url());
+  url.searchParams.set("face", "reverse");
+  await page.goto(url.toString());
+  await expect(page.getByTestId("show-answer")).toBeVisible();
+  await page.getByTestId("show-answer").click();
+}

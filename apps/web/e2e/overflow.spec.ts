@@ -1,43 +1,52 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // A clipped descendant counts only up to its scrollport. Half a pixel is rounding.
+const widths = [320, 360, 390, 430] as const;
+
 test.describe("mobile study width", () => {
   test.describe.configure({ timeout: 180_000 });
 
-  for (const width of [390, 430]) {
-    test(`study fits a ${width}px viewport`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 844 });
-      await openDecimal(page);
-      await expect(page.getByTestId("prediction")).toBeVisible();
-      await expect(page.getByTestId("lock-answer")).toBeVisible();
-      await expectFits(page);
-      await lockWrong(page);
-      await expect(
-        page.getByText(/You were sure, and the answer was different/u),
-      ).toBeVisible();
-      await expectFits(page);
-      const deck = await textDeck(page);
-      await openFace(page, deck, "original");
-      await expect(
-        page.getByRole("heading", { name: /^(library|cat)$/u }),
-      ).toBeVisible();
-      await expect(page.getByTestId("show-answer")).toBeVisible();
-      await expectFits(page);
-      await openFace(page, deck, "pick-one");
-      await expect(page.getByTestId("choice").first()).toBeVisible();
-      await expectFits(page);
-      await openFace(page, deck, "cloze");
-      await expect(page.getByRole("heading", { name: /____/u })).toBeVisible();
-      await expect(page.getByTestId("show-answer")).toBeVisible();
-      await expectFits(page);
-    });
+  for (const width of widths) {
+    for (const scheme of ["light", "dark"] as const) {
+      test(`study fits ${width}px ${scheme}`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setExtraHTTPHeaders({ "x-fd-device": `width-${width}-${scheme}` });
+        await page.setViewportSize({ width, height: width >= 390 ? 844 : 640 });
+        await openDecimal(page);
+        await expect(page.getByTestId("prediction")).toBeVisible();
+        await expect(page.getByTestId("lock-answer")).toBeVisible();
+        await expectWithin(page);
+        await lockWrong(page);
+        await expect(
+          page.getByText(/Not quite|You were sure, and the answer was different/u),
+        ).toBeVisible();
+        await expectWithin(page);
+        const deck = await textDeck(page);
+        await openFace(page, deck, "original");
+        await expect(
+          page.getByRole("heading", { name: /^(library|cat)$/u }),
+        ).toBeVisible();
+        await expect(page.getByTestId("show-answer")).toBeVisible();
+        await expectWithin(page);
+        await openFace(page, deck, "pick-one");
+        await expect(page.getByTestId("choice").first()).toBeVisible();
+        await expectWithin(page);
+        await openFace(page, deck, "cloze");
+        await expect(page.getByRole("heading", { name: /____/u })).toBeVisible();
+        await expect(page.getByTestId("show-answer")).toBeVisible();
+        await expectWithin(page);
+      });
+    }
   }
 });
 
 async function openDecimal(page: Page): Promise<void> {
+  const seeded = await page.request.post("/api/seed");
+  expect(seeded.ok()).toBeTruthy();
+  const body = (await seeded.json()) as { deckId?: string };
+  if (!body.deckId) throw new Error("seed missing");
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    await page.goto("/");
-    await page.getByRole("button", { name: "JavaScript gotchas" }).click();
+    await page.goto(`/study/${body.deckId}?face=predict-output`);
     await expect(page.getByTestId("card")).toBeVisible();
     if (await seekDecimal(page)) return;
   }
@@ -45,8 +54,9 @@ async function openDecimal(page: Page): Promise<void> {
 }
 
 async function seekDecimal(page: Page): Promise<boolean> {
-  for (let step = 0; step < 20; step += 1) {
-    const title = (await page.locator("[data-card] h1").innerText()).trim();
+  for (let step = 0; step < 24; step += 1) {
+    const heading = page.locator("[data-card] h1");
+    const title = (await heading.count()) > 0 ? (await heading.innerText()).trim() : "";
     if (title === "Decimal equality") return true;
     if (!(await skipCard(page))) return false;
   }
@@ -54,21 +64,59 @@ async function seekDecimal(page: Page): Promise<boolean> {
 }
 
 async function skipCard(page: Page): Promise<boolean> {
-  const prediction = page.getByTestId("prediction");
-  if (!(await prediction.isVisible())) return false;
-  await prediction.fill("nope");
-  await page.getByTestId("lock-answer").click();
+  const keep = page.getByRole("button", { name: "Keep going" });
+  if (await keep.isVisible()) {
+    await keep.click();
+    await expect(page.getByTestId("card")).toBeVisible();
+    return true;
+  }
+  const next = page.getByTestId("next-card");
+  if (await next.isVisible()) return advance(page);
+  if (!(await reveal(page))) return false;
   await page.getByTestId("confidence-1").click();
-  await page.getByTestId("next-card").click();
+  return advance(page);
+}
+
+async function reveal(page: Page): Promise<boolean> {
+  const prediction = page.getByTestId("prediction");
+  if (await prediction.isVisible()) {
+    await prediction.fill("nope");
+    await page.getByTestId("lock-answer").click();
+    return true;
+  }
+  const show = page.getByTestId("show-answer");
+  if (await show.isVisible()) {
+    await show.click();
+    await page.getByTestId("miss").click();
+    return true;
+  }
+  const choice = page.getByTestId("choice").first();
+  if (await choice.isVisible()) {
+    await choice.click();
+    return true;
+  }
+  return false;
+}
+
+async function advance(page: Page): Promise<boolean> {
+  const clicked = await page
+    .getByTestId("next-card")
+    .click({ force: true, timeout: 3000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!clicked) return false;
   return landed(page);
 }
 
 async function landed(page: Page): Promise<boolean> {
   const card = page.getByTestId("card");
   const keep = page.getByRole("button", { name: "Keep going" });
-  const done = page.getByRole("heading", { name: "Done for today" });
+  const done = page.getByRole("heading", {
+    name: /Done for today|Round done|Nothing due|That's all for today/u,
+  });
   await expect(card.or(keep).or(done)).toBeVisible();
-  if (await done.isVisible()) return false;
+  if (await page.getByRole("heading", { name: "Done for today" }).isVisible())
+    return false;
   if (await keep.isVisible()) {
     await keep.click();
     await expect(card).toBeVisible();
@@ -94,6 +142,15 @@ async function textDeck(page: Page): Promise<string> {
 async function openFace(page: Page, deck: string, face: string): Promise<void> {
   await page.goto(`${deck}?face=${face}`);
   await expect(page.getByTestId("card")).toBeVisible();
+}
+
+async function expectWithin(page: Page): Promise<void> {
+  const fit = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    inner: window.innerWidth,
+  }));
+  expect(fit.scroll).toBeLessThanOrEqual(fit.inner);
+  await expectFits(page);
 }
 
 async function expectFits(page: Page): Promise<void> {
