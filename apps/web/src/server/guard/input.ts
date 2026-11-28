@@ -17,6 +17,19 @@ const deckSchema = z.object({
   cards: z.array(cardSchema).min(1).max(200),
 });
 
+const collectionTitleSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+});
+
+const cardFaceSchema = z.object({
+  front: z.string().trim().min(1).max(280),
+  back: z.string().trim().min(1).max(4000),
+});
+
+const importTextSchema = z.object({
+  text: z.string().max(200_000),
+});
+
 const reviewSchema = z.object({
   clientEventId: z.string().trim().min(8).max(80),
   cardId: z.string().trim().min(8).max(80),
@@ -40,9 +53,24 @@ const reviewSchema = z.object({
 
 export type DeckBody = z.infer<typeof deckSchema>;
 export type ReviewBody = z.infer<typeof reviewSchema>;
+export type CollectionTitle = z.infer<typeof collectionTitleSchema>;
+export type CardFace = z.infer<typeof cardFaceSchema>;
+export type ImportText = z.infer<typeof importTextSchema>;
 
 export function parseDeck(value: unknown): DeckBody {
   return parse(deckSchema, value, "Deck input is invalid.");
+}
+
+export function parseCollectionTitle(value: unknown): CollectionTitle {
+  return parse(collectionTitleSchema, value, "Name the collection.");
+}
+
+export function parseCardFace(value: unknown): CardFace {
+  return parse(cardFaceSchema, value, "Card needs a front and a back.");
+}
+
+export function parseImportText(value: unknown): ImportText {
+  return parse(importTextSchema, value, "Import text is too large.");
 }
 
 export function parseReview(value: unknown): ReviewBody {
