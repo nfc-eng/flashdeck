@@ -55,6 +55,23 @@ describe("buildStudy", () => {
     expect(bundle?.cards).toHaveLength(20);
   });
 
+  it("pins the original face when the link asks for it", async () => {
+    const db = await freshDb();
+    const deckId = await insertDeck(db, {
+      title: "Original",
+      userId: null,
+      deviceId: "original",
+    });
+    await insertCard(db, card(deckId, 0, "library"));
+    const bundle = await buildStudy(db, deckId, "original", {
+      ownerKey: "device:original",
+      now: Date.now(),
+      random: () => 0.9,
+    });
+    expect(bundle?.cards.every((item) => item.roll === 0)).toBe(true);
+    expect(bundle?.forcedKind).toBeNull();
+  });
+
   it("seeds the gotcha deck once per owner", async () => {
     const db = await freshDb();
     const owner = { userId: null, deviceId: `seed-${Date.now()}` };

@@ -43,8 +43,15 @@ body {
 
 .study-grid {
   display: grid;
+  width: 100%;
+  min-width: 0;
   height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.study-grid > * {
+  min-width: 0;
 }
 
 .dock {
@@ -62,6 +69,13 @@ body {
 
 .card-motion {
   transition: opacity var(--duration-fade) var(--ease-card);
+}
+
+[data-snippet] {
+  min-width: 0;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .hljs-keyword,
