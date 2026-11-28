@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { useCardSwipe } from "../hooks/use-card-swipe";
-import { useOfflineSync } from "../hooks/use-offline-sync";
+import { useHiddenCardIds, useOfflineSync } from "../hooks/use-offline-sync";
 import { useStudy } from "../hooks/use-study";
 import { androidPulse } from "../lib/haptics";
 import { CardStage } from "./card-stage";
@@ -12,7 +12,23 @@ import { ShareLink } from "./share-link";
 import type { StudyBundle } from "../lib/types";
 
 export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
+  const hidden = useHiddenCardIds(bundle.deckId);
   useOfflineSync();
+  return (
+    <StudySession bundle={{ ...bundle, cards: visibleCards(bundle.cards, hidden) }} />
+  );
+}
+
+function visibleCards(
+  cards: StudyBundle["cards"],
+  hidden: string[],
+): StudyBundle["cards"] {
+  if (hidden.length === 0) return cards;
+  const drop = new Set(hidden);
+  return cards.filter((card) => !drop.has(card.id));
+}
+
+function StudySession({ bundle }: { bundle: StudyBundle }) {
   const study = useStudy(bundle);
   const swipe = useCardSwipe(study.model.phase === "answer", study.swipe, androidPulse);
   const count = `${bundle.cards.length - study.model.queue.length + 1} of ${bundle.cards.length}`;

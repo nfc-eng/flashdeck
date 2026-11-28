@@ -40,6 +40,8 @@ export function memoryQueue(): ReviewQueue {
 export type PostResult = "sent" | "retry" | "hold";
 
 const REVIEW_RETRY_MS = 1000;
+const STASH_KEY = "flashdeck-reviews";
+const HIDDEN_KEY = "flashdeck-hidden";
 
 /** 429 retries later. Any other failure stays queued until the browser is online. */
 export function postResult(status: number): PostResult {
@@ -92,18 +94,83 @@ const browser = browserQueue();
 const armRetry = createRetryScheduler((delayMs, run) => {
   setTimeout(run, delayMs);
 });
+const listeners = new Set<() => void>();
+
+export function onStashChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 export async function remember(payload: ReviewPayload): Promise<void> {
+  appendStash(payload);
+  if (payload.revertsClientEventId) showCard(payload.cardId);
+  else if (payload.swipe === "right") hideCards([payload.cardId]);
   await browser.put(payload);
   await flushBrowserQueue();
 }
 
 export async function flushBrowserQueue(): Promise<void> {
+  const pending = reviews();
+  for (const row of pending) await browser.put(row);
   const result = await flushQueue(browser, send);
-  if (!result.retry) return;
-  armRetry(() => {
-    void flushBrowserQueue();
-  });
+  const left = new Set((await browser.pending()).map((row) => row.clientEventId));
+  for (const row of pending)
+    if (!left.has(row.clientEventId)) dropStashed(row.clientEventId);
+  if (result.retry) armRetry(() => void flushBrowserQueue());
+}
+
+export function appendStash(payload: ReviewPayload): void {
+  const current = reviews();
+  if (!current.some((row) => row.clientEventId === payload.clientEventId))
+    writeList(STASH_KEY, [...current, payload]);
+}
+
+export function dropStashed(clientEventId: string): void {
+  const next = reviews().filter((row) => row.clientEventId !== clientEventId);
+  if (next.length !== reviews().length) writeList(STASH_KEY, next);
+}
+
+/** A right swipe stays hidden after ack, because the loaded page can still list that card. */
+export function hideCards(cardIds: string[]): void {
+  writeList(HIDDEN_KEY, [...new Set([...strings(HIDDEN_KEY), ...cardIds])]);
+}
+
+export function showCard(cardId: string): void {
+  const hidden = strings(HIDDEN_KEY).filter((id) => id !== cardId);
+  writeList(HIDDEN_KEY, hidden);
+}
+
+export function hiddenCardIds(): string[] {
+  return [...new Set([...reviews().map((row) => row.cardId), ...strings(HIDDEN_KEY)])];
+}
+
+export function stashSnapshot(): string {
+  if (typeof localStorage === "undefined") return "";
+  return `${localStorage.getItem(STASH_KEY) ?? ""}\n${localStorage.getItem(HIDDEN_KEY) ?? ""}`;
+}
+
+function reviews(): ReviewPayload[] {
+  return readList(STASH_KEY) as ReviewPayload[];
+}
+
+function strings(key: string): string[] {
+  return readList(key).filter((id) => typeof id === "string");
+}
+
+function readList(key: string): unknown[] {
+  if (typeof localStorage === "undefined") return [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) ?? "[]") as unknown;
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeList(key: string, rows: unknown[]): void {
+  if (typeof localStorage === "undefined") return;
+  localStorage.setItem(key, JSON.stringify(rows));
+  for (const listener of listeners) listener();
 }
 
 async function send(body: string): Promise<PostResult> {

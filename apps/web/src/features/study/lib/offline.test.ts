@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  appendStash,
   createRetryScheduler,
+  dropStashed,
   flushAndRetry,
   flushQueue,
+  hiddenCardIds,
+  hideCards,
   memoryQueue,
   postResult,
   type ReviewPayload,
@@ -94,4 +98,29 @@ describe("offline review queue", () => {
     schedule(ignoreRetry);
     expect(waits).toEqual([1000]);
   });
+
+  it("given one rating is still pending, when a second is saved, then acking the first leaves the second", () => {
+    useMemoryStorage();
+    appendStash(payload);
+    appendStash({ ...payload, clientEventId: "offline-2", cardId: "card-2" });
+    expect(hiddenCardIds()).toEqual(["card-1", "card-2"]);
+    dropStashed(payload.clientEventId);
+    expect(hiddenCardIds()).toEqual(["card-2"]);
+    hideCards(["card-1"]);
+    dropStashed("offline-2");
+    expect(hiddenCardIds()).toEqual(["card-1"]);
+  });
 });
+
+function useMemoryStorage(): void {
+  const bag = new Map<string, string>();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => bag.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        bag.set(key, value);
+      },
+    },
+  });
+}
