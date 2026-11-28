@@ -1,6 +1,4 @@
-import { notFound } from "next/navigation";
-
-import { CollectionScreen } from "@/features/collections";
+import { CollectionScreen, DeadEnd } from "@/features/collections";
 import { loadCollection } from "@/server/collections/load";
 
 export default async function CollectionPage(props: {
@@ -8,6 +6,13 @@ export default async function CollectionPage(props: {
 }) {
   const { id } = await props.params;
   const view = await loadCollection(id);
-  if (!view) notFound();
+  if (!view) {
+    return (
+      <DeadEnd
+        heading="This collection is not here."
+        detail="Nothing on this device uses that address."
+      />
+    );
+  }
   return <CollectionScreen view={view} />;
 }
