@@ -26,8 +26,15 @@ export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
       />
     );
   }
-  if (study.model.phase === "summary")
-    return <RoundDone onContinue={study.keepGoing} />;
+  if (study.model.phase === "summary") {
+    return (
+      <RoundDone
+        roundSize={study.model.roundSize}
+        deckId={bundle.deckId}
+        onContinue={study.keepGoing}
+      />
+    );
+  }
   return <StudyPlay bundle={bundle} study={study} swipe={swipe} count={count} />;
 }
 
@@ -101,19 +108,32 @@ function answerVisible(
   return phase === "rate" && pendingSwipe !== null;
 }
 
-function RoundDone({ onContinue }: { onContinue: () => void }) {
+function RoundDone(props: {
+  roundSize: number;
+  deckId: string;
+  onContinue: () => void;
+}) {
+  const cards = props.roundSize === 1 ? "1 card" : `${props.roundSize} cards`;
   return (
     <section className="grid min-h-dvh place-items-center p-6">
-      <div>
+      <div className="grid w-full max-w-sm gap-3">
         <h1 className="font-serif text-3xl">Round done</h1>
-        <p className="mt-3 text-base">You finished 15 cards in this round.</p>
+        <p className="text-base">You finished {cards} in this round.</p>
         <button
           type="button"
-          className="mt-6 min-h-12 bg-ink px-4 text-card"
-          onClick={onContinue}
+          data-tap
+          className="min-h-12 bg-ink px-4 text-base text-card"
+          onClick={props.onContinue}
         >
           Keep going
         </button>
+        <Link
+          href={`/c/${props.deckId}`}
+          data-tap
+          className="flex min-h-12 items-center justify-center border border-ink px-4 text-base"
+        >
+          Stop for now
+        </Link>
       </div>
     </section>
   );
