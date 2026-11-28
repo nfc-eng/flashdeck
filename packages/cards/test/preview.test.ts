@@ -54,6 +54,19 @@ describe("previewImport", () => {
     );
   });
 
+  it("skips a header row of front, term, or question names", () => {
+    expect(previewImport("front,back\ncat,a small animal").cards).toEqual([
+      { front: "cat", back: "a small animal" },
+    ]);
+    expect(previewImport("Term\tDefinition\nlibrary\ta room").cards).toEqual([
+      { front: "library", back: "a room" },
+    ]);
+    expect(previewImport("QUESTION - answer\ntide - the sea").cards[0]?.front).toBe(
+      "tide",
+    );
+    expect(previewImport("front,back").cards).toEqual([]);
+  });
+
   it("names the line when a pasted row has no back", () => {
     const preview = previewImport("cat - animal\nonly-front\ndog - barks");
     expect(preview.cards).toHaveLength(2);
