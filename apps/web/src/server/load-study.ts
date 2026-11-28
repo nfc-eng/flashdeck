@@ -63,7 +63,7 @@ export async function buildStudy(
     title: deck.title,
     shareUrl: shareUrl(await ensureShare(db, deckId)),
     forcedKind: forcedKind(forced),
-    cards: chosen,
+    cards: pinOriginal(forced, chosen),
     variants: mapVariants(await variantsForDeck(db, deckId), ids),
   };
 }
@@ -145,4 +145,10 @@ function mapVariants(
 function forcedKind(forced: string | null): VariantKind | null {
   if (forced && kinds.has(forced as VariantKind)) return forced as VariantKind;
   return null;
+}
+
+// Roll below 0.2 studies the original wording. face=original pins that.
+function pinOriginal(forced: string | null, cards: StudyCard[]): StudyCard[] {
+  if (forced !== "original") return cards;
+  return cards.map((card) => ({ ...card, roll: 0 }));
 }
