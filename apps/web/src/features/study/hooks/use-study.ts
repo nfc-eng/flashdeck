@@ -8,17 +8,20 @@ import { advance, rateLocked, undoModel } from "../lib/advance";
 import { faceFor, type Face } from "../lib/face";
 import { gradeAttempt, gradeReview } from "../lib/grade-attempt";
 import { openModel, type Model } from "../lib/machine";
-import { remember } from "./review-persist";
-import type { ReviewPayload } from "../lib/offline";
+import { remember, type ReviewPayload } from "../lib/offline";
 import type { StudyBundle, StudyCard } from "../lib/types";
 
 type Logged = { clientEventId: string; cardId: string; deckId: string };
 
 export function useStudy(bundle: StudyBundle) {
-  const first = bundle.cards[0];
-  const [model, setModel] = useState<Model>(() =>
-    openModel(bundle.cards, Boolean(first && faceOf(bundle, first).autoGraded), 15),
-  );
+  const ids = bundle.cards.map((card) => card.id).join("\n");
+  const [queueIds, setQueueIds] = useState(ids);
+  const [model, setModel] = useState<Model>(() => initialModel(bundle));
+  const next = syncedQueue(queueIds, ids, model, bundle);
+  if (next) {
+    setQueueIds(next.queueIds);
+    setModel(next.model);
+  }
   const logged = useRef<Logged[]>([]);
   const card = model.queue[0] ?? null;
   const face = useMemo(() => (card ? faceOf(bundle, card) : null), [bundle, card]);
@@ -61,6 +64,38 @@ export function useStudy(bundle: StudyBundle) {
         showAnswer: false,
       })),
   };
+}
+
+function initialModel(bundle: StudyBundle): Model {
+  const first = bundle.cards[0];
+  return openModel(
+    bundle.cards,
+    Boolean(first && faceOf(bundle, first).autoGraded),
+    15,
+  );
+}
+
+function syncedQueue(
+  queueIds: string,
+  ids: string,
+  model: Model,
+  bundle: StudyBundle,
+): { queueIds: string; model: Model } | null {
+  if (queueIds === ids) return null;
+  return { queueIds: ids, model: withoutMissing(model, bundle) };
+}
+
+function withoutMissing(model: Model, bundle: StudyBundle): Model {
+  const allowed = new Set(bundle.cards.map((card) => card.id));
+  const queue = model.queue.filter((card) => allowed.has(card.id));
+  if (queue.length === model.queue.length) return model;
+  const head = queue[0];
+  if (head?.id === model.queue[0]?.id) return { ...model, queue };
+  return openModel(
+    queue,
+    Boolean(head && faceOf(bundle, head).autoGraded),
+    model.roundSize,
+  );
 }
 
 function rateCard(input: {

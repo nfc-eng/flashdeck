@@ -3,23 +3,29 @@
 import Link from "next/link";
 
 import { useCardSwipe } from "../hooks/use-card-swipe";
-import { useReviewGate } from "../hooks/use-offline-sync";
+import { useHiddenCardIds, useOfflineSync } from "../hooks/use-offline-sync";
 import { useStudy } from "../hooks/use-study";
 import { androidPulse } from "../lib/haptics";
-import { withoutAcked } from "../lib/offline";
 import { CardStage } from "./card-stage";
 import { Dock } from "./dock";
 import { ShareLink } from "./share-link";
 import type { StudyBundle } from "../lib/types";
 
 export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
-  const gate = useReviewGate();
-  if (!gate.ready) return <main className="study-grid" />;
+  const hidden = useHiddenCardIds();
+  useOfflineSync();
   return (
-    <StudySession
-      bundle={{ ...bundle, cards: withoutAcked(bundle.cards, gate.cardIds) }}
-    />
+    <StudySession bundle={{ ...bundle, cards: visibleCards(bundle.cards, hidden) }} />
   );
+}
+
+function visibleCards(
+  cards: StudyBundle["cards"],
+  hidden: string[],
+): StudyBundle["cards"] {
+  if (hidden.length === 0) return cards;
+  const drop = new Set(hidden);
+  return cards.filter((card) => !drop.has(card.id));
 }
 
 function StudySession({ bundle }: { bundle: StudyBundle }) {

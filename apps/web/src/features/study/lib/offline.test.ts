@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { sendStashKeepalive } from "../hooks/review-persist";
-
 import {
+  appendStash,
   createRetryScheduler,
+  dropStashed,
   flushAndRetry,
   flushQueue,
+  hiddenCardIds,
+  hideCards,
   memoryQueue,
   postResult,
-  readAcked,
-  readStash,
-  rememberAcked,
-  stashPayload,
-  withoutAcked,
   type ReviewPayload,
 } from "./offline";
 
@@ -102,48 +99,28 @@ describe("offline review queue", () => {
     expect(waits).toEqual([1000]);
   });
 
-  it("given a right swipe was acknowledged, when the stash is already empty, then the card id is still hidden", () => {
-    const storage = memoryStorage();
-    rememberAcked(storage, ["card-1"]);
-    expect(readAcked(storage)).toEqual(["card-1"]);
-    expect(
-      withoutAcked([{ id: "card-1" }, { id: "card-2" }], readAcked(storage)),
-    ).toEqual([{ id: "card-2" }]);
-  });
-
-  it("given a rating, when it is stashed, then a reload can read it before the post returns", () => {
-    const storage = memoryStorage();
-    const saved = stashPayload(readStash(storage), payload);
-    storage.setItem("flashdeck-reviews", JSON.stringify(saved));
-    expect(readStash(storage).map((row) => row.clientEventId)).toEqual(["offline-1"]);
-    expect(withoutAcked([{ id: "card-1" }, { id: "card-2" }], ["card-1"])).toEqual([
-      { id: "card-2" },
-    ]);
-  });
-
-  it("given a stashed rating, when the page hides, then the post uses keepalive", () => {
-    const bodies: RequestInit[] = [];
-    sendStashKeepalive(
-      (url, init) => {
-        bodies.push(init ?? {});
-        return Promise.resolve(new Response(null, { status: 200 }));
-      },
-      [payload],
-    );
-    expect(bodies[0]?.keepalive).toBe(true);
-    expect(String(bodies[0]?.body)).toContain("offline-1");
+  it("given one rating is still pending, when a second is saved, then acking the first leaves the second", () => {
+    useMemoryStorage();
+    appendStash(payload);
+    appendStash({ ...payload, clientEventId: "offline-2", cardId: "card-2" });
+    expect(hiddenCardIds()).toEqual(["card-1", "card-2"]);
+    dropStashed(payload.clientEventId);
+    expect(hiddenCardIds()).toEqual(["card-2"]);
+    hideCards(["card-1"]);
+    dropStashed("offline-2");
+    expect(hiddenCardIds()).toEqual(["card-1"]);
   });
 });
 
-function memoryStorage(): {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-} {
-  const rows = new Map<string, string>();
-  return {
-    getItem: (key) => rows.get(key) ?? null,
-    setItem: (key, value) => {
-      rows.set(key, value);
+function useMemoryStorage(): void {
+  const bag = new Map<string, string>();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => bag.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        bag.set(key, value);
+      },
     },
-  };
+  });
 }

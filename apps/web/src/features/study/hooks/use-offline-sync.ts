@@ -1,55 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
-import { readAcked, readStash } from "../lib/offline";
-import { flushBrowserQueue, sendStashKeepalive } from "./review-persist";
+import {
+  flushBrowserQueue,
+  hiddenCardIds,
+  onStashChange,
+  stashSnapshot,
+} from "../lib/offline";
 
-export function useReviewGate(): { ready: boolean; cardIds: string[] } {
-  const [gate, setGate] = useState<{ ready: boolean; cardIds: string[] }>({
-    ready: false,
-    cardIds: [],
-  });
+const NONE: string[] = [];
+let cacheKey = "";
+let cacheIds: string[] = NONE;
+
+export function useHiddenCardIds(): string[] {
+  return useSyncExternalStore(subscribe, clientIds, serverIds);
+}
+
+export function useOfflineSync(): void {
   useEffect(() => {
     const flush = () => {
       void flushBrowserQueue();
     };
-    const hide = () => {
-      sendStashKeepalive();
-    };
     window.addEventListener("online", flush);
-    window.addEventListener("pagehide", hide);
-    let cancel = false;
-    void settleGate((cardIds) => {
-      if (!cancel) setGate({ ready: true, cardIds });
-    });
+    window.addEventListener("pagehide", sendKeepalive);
+    flush();
     return () => {
-      cancel = true;
       window.removeEventListener("online", flush);
-      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pagehide", sendKeepalive);
     };
   }, []);
-  return gate;
 }
 
-async function settleGate(done: (cardIds: string[]) => void): Promise<void> {
-  const seen = new Set<string>(storedAcked());
-  for (;;) {
-    for (const cardId of await flushBrowserQueue()) seen.add(cardId);
-    for (const cardId of storedAcked()) seen.add(cardId);
-    const waiting =
-      typeof localStorage === "undefined" ? 0 : readStash(localStorage).length;
-    if (waiting === 0) {
-      done([...seen]);
-      return;
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 200);
-    });
+function sendKeepalive(): void {
+  const raw = localStorage.getItem("flashdeck-reviews");
+  if (!raw) return;
+  const rows = JSON.parse(raw) as unknown[];
+  if (!Array.isArray(rows)) return;
+  for (const row of rows) {
+    void fetch("/api/reviews", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(row),
+      keepalive: true,
+    }).catch(() => null);
   }
 }
 
-function storedAcked(): string[] {
-  if (typeof sessionStorage === "undefined") return [];
-  return readAcked(sessionStorage);
+function subscribe(onChange: () => void): () => void {
+  const stop = onStashChange(onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    stop();
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function clientIds(): string[] {
+  const key = stashSnapshot();
+  if (key === cacheKey) return cacheIds;
+  cacheKey = key;
+  cacheIds = hiddenCardIds();
+  return cacheIds;
+}
+
+function serverIds(): string[] {
+  return NONE;
 }
