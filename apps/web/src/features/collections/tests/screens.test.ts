@@ -29,6 +29,7 @@ const view = {
   title: "Verbs",
   count: 2,
   due: 1,
+  studyable: true,
   cards: [
     { id: "c1", front: "ir", back: "to go" },
     { id: "c2", front: "ser", back: "to be" },
@@ -45,6 +46,17 @@ describe("collection screens", () => {
     expect(empty).toContain("No cards yet");
     expect(empty).not.toContain("Study");
     expect(empty).toContain("0 cards, 0 due");
+  });
+
+  it("hides study when every card is scheduled ahead", () => {
+    const html = renderToStaticMarkup(
+      createElement(CollectionScreen, {
+        view: { ...view, due: 0, studyable: false },
+      }),
+    );
+    expect(html).not.toContain("Study");
+    expect(html).not.toContain("No cards yet");
+    expect(html).toContain("to go");
   });
 
   it("lists cards and offers study", () => {

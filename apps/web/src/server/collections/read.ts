@@ -1,5 +1,12 @@
-import { cardsInDeck, collectionCounts, deckForOwner } from "@flashdeck/db";
+import {
+  cardsInDeck,
+  cardStatesForDeck,
+  collectionCounts,
+  deckForOwner,
+} from "@flashdeck/db";
 import type { AppDatabase } from "@flashdeck/db";
+
+import { countQueue } from "@/server/load-study";
 
 export type CollectionCard = { id: string; front: string; back: string };
 
@@ -9,6 +16,7 @@ export type CollectionView = {
   cards: CollectionCard[];
   count: number;
   due: number;
+  studyable: boolean;
 };
 
 type Scope = {
@@ -28,11 +36,14 @@ export async function readCollection(
   if (!deck) return null;
   const counts = await collectionCounts(db, deckId, scope.ownerKey, scope.now);
   const cards = await cardsInDeck(db, deckId);
+  const states = await cardStatesForDeck(db, scope.ownerKey, deckId);
+  const queued = countQueue(cards, states, scope.now).queued;
   return {
     id: deck.id,
     title: deck.title,
     count: counts.cards,
     due: counts.due,
+    studyable: queued > 0,
     cards: cards.map((card) => ({
       id: card.id,
       front: card.term,
