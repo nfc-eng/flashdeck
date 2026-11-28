@@ -26,7 +26,7 @@ export default async function Image(props: { params: Promise<{ code: string }> }
     >
       <div style={{ fontSize: 28, letterSpacing: 0 }}>Flashdeck</div>
       <div style={{ fontSize: 72, marginTop: 16 }}>{title}</div>
-      <div style={{ fontSize: 32, marginTop: 24 }}>{count} cards</div>
+      <div style={{ fontSize: 32, marginTop: 24 }}>{`${count} cards`}</div>
     </div>,
     size,
   );
