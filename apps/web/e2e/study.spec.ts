@@ -47,7 +47,9 @@ test("creates a deck from a paste and opens the share link", async ({
 
 test("a pending swipe keeps its tint on the rating step", async ({ page }) => {
   await page.goto("/new");
-  await page.getByTestId("paste").fill("tide\tthe rise and fall of the sea\nwave\ta moving ridge");
+  await page
+    .getByTestId("paste")
+    .fill("tide\tthe rise and fall of the sea\nwave\ta moving ridge");
   await page.getByLabel("Deck title").fill("Shore");
   await page.getByTestId("done").click();
   await page.getByTestId("show-answer").click();
