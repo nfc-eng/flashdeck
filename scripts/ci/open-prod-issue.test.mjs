@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   failingLines,
+  issueNumberFromUrl,
   openIssueNumber,
   setupStep,
   shouldFailJob,
@@ -47,6 +48,14 @@ test("a failed smoke step stays prod-broken", () => {
 
 test("names pnpm install when that step failed", () => {
   assert.equal(setupStep({ install: "failure", browsers: "skipped" }), "pnpm install");
+});
+
+test("given an issue URL from gh, when the smoke report is linked, then the issue number is the last path segment", () => {
+  assert.equal(
+    issueNumberFromUrl("https://github.com/nfc-eng/flashdeck/issues/51"),
+    51,
+  );
+  assert.equal(issueNumberFromUrl("not a url"), null);
 });
 
 test("updates an open infra issue instead of opening another", () => {

@@ -25,8 +25,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: read
+      contents: write
       issues: write
+      pull-requests: write
     env:
       BASE_URL: ${{ github.event.inputs.base_url || 'https://flashdeck-nfc-engs-projects.vercel.app' }}
       SMOKE_DIR: ${{ github.workspace }}/smoke-out
@@ -71,5 +72,17 @@ jobs:
           FLOW_OUTCOME: ${{ steps.flow.outcome }}
           PHONES_OUTCOME: ${{ steps.phones.outcome }}
         run: node scripts/ci/open-prod-issue.mjs
+      - id: revert
+        if: always() && steps.gate.outputs.smoke == 'true' && (steps.install.outcome == 'failure' || steps.browsers.outcome == 'failure' || steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTO_REVERT: ${{ vars.AUTO_REVERT }}
+          COMMIT_SHA: ${{ github.event.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          SETUP_FAILED: ${{ steps.install.outcome == 'failure' || steps.browsers.outcome == 'failure' }}
+          TEST_FAILED: ${{ steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure' }}
+          ISSUE_NUMBER: ${{ steps.report.outputs.issue_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/ci/auto-revert.mjs
       - if: always() && (steps.install.outcome == 'failure' || steps.browsers.outcome == 'failure' || steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure')
         run: exit 1

@@ -31,3 +31,11 @@ A protected preview accepts the secret as the `x-vercel-protection-bypass` heade
 ```bash
 vercel curl /api/health --protection-bypass "$VERCEL_AUTOMATION_BYPASS_SECRET"
 ```
+
+## Auto-revert
+
+When production smoke fails on a commit that is on main, the workflow opens a revert pull request for that commit. The pull request is labeled `prod-broken` and the smoke issue links to it. You merge the revert yourself. The workflow does not merge it.
+
+A setup failure (install or Chromium) opens `prod-smoke-infra` and does not open a revert. A commit whose subject starts with `Revert` is left alone, so a bad revert does not revert itself. A manual smoke run does not open a revert.
+
+The repository variable `AUTO_REVERT` defaults to on when it is unset. Set it to `off` to stop opening revert pull requests. `false`, `0`, and `no` also switch it off.
