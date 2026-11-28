@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { gradesForAll, gradesForDevice } from "@flashdeck/db";
 
 import { RatesTable, summarize } from "@/features/measure";
@@ -14,15 +16,20 @@ export default async function MeasurePage(props: {
   const mine = summarize(await gradesForDevice(db, who.deviceId));
   const admin = isAdmin({ email: who.email, token: query.token ?? null });
   const all = admin ? summarize(await gradesForAll(db)) : null;
+  const empty = mine.holdout.seen + mine.variant.seen === 0;
   return (
-    <main className="mx-auto grid max-w-xl gap-8 p-4">
-      <section>
-        <h1 className="mb-3 font-serif text-3xl">My stats</h1>
+    <main className="mx-auto grid max-w-xl gap-6 p-4">
+      <h1 className="font-display text-2xl font-semibold tracking-tight">My stats</h1>
+      {empty ? (
+        <EmptyStats />
+      ) : (
         <RatesTable holdout={mine.holdout} variant={mine.variant} kinds={mine.kinds} />
-      </section>
+      )}
       {all ? (
-        <section>
-          <h2 className="mb-3 font-serif text-2xl">All learners</h2>
+        <section className="grid gap-3">
+          <h2 className="font-display text-2xl font-semibold tracking-tight">
+            All learners
+          </h2>
           <RatesTable holdout={all.holdout} variant={all.variant} kinds={all.kinds} />
         </section>
       ) : (
@@ -31,5 +38,22 @@ export default async function MeasurePage(props: {
         </p>
       )}
     </main>
+  );
+}
+
+function EmptyStats() {
+  return (
+    <div className="grid gap-4">
+      <p className="text-pretty text-base">No reviews yet</p>
+      <p className="text-pretty text-base text-muted">
+        Study a deck and your recall rates show up here.
+      </p>
+      <Link
+        href="/"
+        className="inline-flex min-h-14 items-center bg-ink px-4 text-base font-semibold text-card"
+      >
+        Back to decks
+      </Link>
+    </div>
   );
 }

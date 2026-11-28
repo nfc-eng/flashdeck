@@ -45,6 +45,17 @@ test("creates a deck from a paste and opens the share link", async ({
   await fresh.close();
 });
 
+test("a failed save keeps the cards and says so", async ({ page }) => {
+  await page.route("**/api/decks", (route) =>
+    route.fulfill({ status: 500, body: "{}" }),
+  );
+  await page.goto("/new");
+  await page.getByTestId("paste").fill("library\ta room of books");
+  await page.getByTestId("done").click();
+  await expect(page.getByText("We couldn’t save your deck.")).toBeVisible();
+  await expect(page.getByLabel("Term library")).toHaveValue("library");
+});
+
 test("a pending swipe keeps its tint on the rating step", async ({ page }) => {
   await page.goto("/new");
   await page

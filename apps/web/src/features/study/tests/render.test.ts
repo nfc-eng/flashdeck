@@ -45,7 +45,7 @@ describe("grid screens render", () => {
     );
     expect(markup(createElement(RatingStrip, ratingProps()))).toContain("No idea");
     expect(markup(createElement(AttemptDock, attemptProps()))).toContain("Pick one");
-    expect(markup(createElement(EditorScreen))).toContain("Deck title");
+    expect(markup(createElement(EditorScreen))).toContain("Save deck");
     expect(markup(createElement(RatesTable, rateProps()))).toContain("Original card");
   });
 });

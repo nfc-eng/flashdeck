@@ -1,84 +1,58 @@
 # Flashdeck style guide
 
-The study screen is a card and a dock. The card is the thing you read. The dock is the thing you press. Everything else stays quiet.
+Direction: Grid. The card is the thing you read. The dock is the thing you press. Color and motion show state, and the type does the personality.
 
-Color and type are **DRAFT**. Nicholas wants more visual options, so a later direction can replace them by editing `apps/web/src/app/globals.css` only. Components use token utilities (`bg-ink`, `text-good`, `font-serif`) and the classes in that file. They do not set their own hex, font names, radii, or durations.
+Components use token utilities (`bg-ink`, `text-accent`, `font-display`) and the classes in `apps/web/src/app/globals.css`. They do not set their own hex, font names, radii, or durations. The dark theme follows the system. There is no toggle.
 
-## DRAFT: color palette
+## Color
 
-These pairs are the current draft. `scripts/check-contrast.mjs` checks the text pairs at 4.5:1. The jobs stay even if the hues change: paper is the page, card is the object, ink is text and the primary button, good and miss are the two swipe outcomes, muted is secondary text.
+`scripts/check-contrast.mjs` checks these text pairs at 4.5:1 in the light `@theme` block and again with the dark overrides merged in.
 
-| Token          | Draft value           | Job                                                |
-| -------------- | --------------------- | -------------------------------------------------- |
-| paper          | `#e3e6e1`             | Page background                                    |
-| card           | `#f6f6f3`             | Card and secondary buttons                         |
-| ink            | `#17211c`             | Text, focus ring, primary button fill              |
-| muted          | `#3c4a43`             | Secondary text                                     |
-| good / good-bg | `#145233` / `#d7eadf` | Got it, with the words as well as the tint         |
-| miss / miss-bg | `#7a2218` / `#f6d5d0` | Did not get it, with the words as well as the tint |
+| Token            | Light                                             | Dark                  | Job                                                          |
+| ---------------- | ------------------------------------------------- | --------------------- | ------------------------------------------------------------ |
+| paper            | `#fdfdfd`                                         | `#0f0f0f`             | Page background                                              |
+| card             | `#fdfdfd`                                         | `#0f0f0f`             | Card face, secondary fill, text on ink                       |
+| sunken           | `#f0f0f0`                                         | `#1c1c1c`             | Code, skeletons, the offline strip                           |
+| ink              | `#0b0b0b`                                         | `#f5f5f5`             | Text, every rule, primary fill                               |
+| muted            | `#4d4d4d`                                         | `#b3b3b3`             | Secondary text, intervals, comments                          |
+| accent           | `#0d31d9`                                         | `#82c0ff`             | Counters, links, focus ring, code strings and numbers        |
+| good / good-bg   | `#0d31d9` / `#e0ebff`                             | `#82c0ff` / `#132548` | Got it. Blue, so it stays distinct from miss                 |
+| miss / miss-bg   | `#9b120c` / `#ffe5e0`                             | `#fd8c7d` / `#421611` | Didn’t get it, and errors                                    |
+| conf-1 to conf-5 | `#ffb0a4` `#ff9645` `#ffe15f` `#8cffa7` `#87c8ff` | same                  | Confidence blocks. Each one also shows its numeral and label |
+| on-conf          | `#0b0b0b`                                         | `#0b0b0b`             | Text and the inset focus ring on those blocks                |
 
-## DRAFT: typography
+`good` and `accent` share a hue. They stay separate tokens because the jobs differ.
 
-Self-hosted from Fontsource. No Google Fonts request at runtime.
+## Typography
 
-| Role      | Draft family                        | Where                             |
-| --------- | ----------------------------------- | --------------------------------- |
-| UI        | Atkinson Hyperlegible Next Variable | Body, buttons, labels             |
-| Card text | Newsreader Variable                 | The term and the answer           |
-| Code      | Atkinson Hyperlegible Mono Variable | Snippets and the prediction field |
+Archivo for the UI, the card, and numerals. IBM Plex Mono for code, intervals, and the prediction field. Both load through `next/font` and are served from this origin.
 
-Body text stays at 16px (`text-base`). Card terms use `font-serif` at a larger size.
+| Role    | Size    | Weight     | Where                                                                                 |
+| ------- | ------- | ---------- | ------------------------------------------------------------------------------------- |
+| Display | 64 / 64 | 700        | Study counter and the home due count. 40px when the viewport is 700px tall or shorter |
+| 3xl     | 40 / 44 | 600        | A short card prompt, up to 40 characters                                              |
+| 2xl     | 32 / 36 | 600        | A medium prompt, and screen headings                                                  |
+| xl      | 24 / 30 | 600        | A long prompt, the answer, key numerals                                               |
+| lg      | 20 / 28 | 600        | The wordmark and deck titles                                                          |
+| base    | 16 / 24 | 400        | Reading text, buttons, inputs, code                                                   |
+| sm      | 14 / 20 | 500 or 600 | Labels, intervals, helper text                                                        |
+
+Headings at 24px and up use `tracking-tight` and `text-balance`. Body uses `text-pretty`. Text is left aligned, in sentence case. Numbers that change use `tabular-nums`. `.narrow` sets Archivo’s width axis to 80% so “Locked in” fits a key.
 
 ## Shape and motion
 
-These are not draft. They live next to the palette in the same file so a new direction can change them there.
+| Token                | Value  | Job                                     |
+| -------------------- | ------ | --------------------------------------- |
+| `--radius-card`      | 0      | The card face                           |
+| `--radius-control`   | 0      | Dock controls                           |
+| `--duration-fade`    | 100ms  | The reduced-motion fade                 |
+| `--duration-base`    | 140ms  | The card exit after a confidence tap    |
+| `--duration-slow`    | 160ms  | Snap-back under the swipe threshold     |
+| `--ease-card`        | linear | Those moves                             |
+| `--motion-tilt`      | 8      | Max drag rotation, in degrees           |
+| `--motion-threshold` | 0.25   | Commit a swipe at 25% of the card width |
+| `--motion-flick`     | 0.5    | Or a flick faster than 0.5 px/ms        |
 
-| Token                | Value  | Job                                         |
-| -------------------- | ------ | ------------------------------------------- |
-| `--radius-card`      | 2px    | The card face                               |
-| `--radius-control`   | 2px    | Dock buttons and the prediction field       |
-| `--duration-fade`    | 100ms  | Reduced-motion fade                         |
-| `--ease-card`        | linear | That fade                                   |
-| `--motion-tilt`      | 8      | Max card rotation in degrees while dragging |
-| `--motion-threshold` | 0.25   | Commit a swipe at 25% of the card width     |
-| `--motion-flick`     | 0.5    | Or a flick faster than 0.5 px/ms            |
+Rules are 2px ink. The card frame and the line above the dock are 4px. There is no shadow and no gradient. Swipe is off until the answer is showing. Undo is its own row, at least 48px, directly above the current step. Haptics are `navigator.vibrate(10)` on Android only.
 
-Swipe is off until the answer is showing. Undo is its own row, at least 44px, directly above the five confidence buttons. Haptics are `navigator.vibrate(10)` on Android only, at the swipe threshold and on a rating.
-
-## Previews
-
-Question side, then the rating strip. These show the draft palette.
-
-![Question side](preview-question.png)
-
-![Rating strip](preview-rating.png)
-
-## Token layer
-
-```css
-@import "tailwindcss";
-
-@theme {
-  --font-sans: "Atkinson Hyperlegible Next Variable", sans-serif;
-  --font-serif: "Newsreader Variable", serif;
-  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
-  --color-paper: #e3e6e1;
-  --color-card: #f6f6f3;
-  --color-ink: #17211c;
-  --color-muted: #3c4a43;
-  --color-good: #145233;
-  --color-good-bg: #d7eadf;
-  --color-miss: #7a2218;
-  --color-miss-bg: #f6d5d0;
-  --radius-card: 2px;
-  --radius-control: 2px;
-  --ease-card: linear;
-}
-
-:root {
-  --duration-fade: 100ms;
-  --motion-tilt: 8;
-  --motion-threshold: 0.25;
-  --motion-flick: 0.5;
-}
-```
+With reduced motion, nothing translates or tilts. The exit is the 100ms fade.
