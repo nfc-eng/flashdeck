@@ -1,5 +1,5 @@
 import type { StudyCard } from "./types";
-import { openModel, snapshot, type Model, type Phase } from "./machine";
+import { openModel, snapshot, withHistory, type Model, type Phase } from "./machine";
 
 export function advance(
   model: Model,
@@ -23,6 +23,23 @@ export function advance(
     pendingSwipe: null,
     history: [...model.history, snapshot(model)],
   };
+}
+
+/** A locked answer has no swipe yet. Keep that state so undo can return to it. */
+export function rateLocked(
+  model: Model,
+  swipe: "left" | "right",
+  note: string | null,
+): Model {
+  return withHistory(model, {
+    queue: model.queue,
+    phase: "feedback",
+    attempt: model.attempt,
+    showAnswer: true,
+    note,
+    reviewed: model.reviewed,
+    pendingSwipe: swipe,
+  });
 }
 
 export function undoModel(model: Model): Model {
