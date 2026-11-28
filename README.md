@@ -15,7 +15,7 @@ pnpm install
 pnpm --filter @flashdeck/web dev
 ```
 
-SQLite is the default (`file:./data/flashdeck.db`). Set `DATABASE_URL` to a Postgres URL for Vercel. See `.env.example`. `BILLING_ENABLED` stays `false` until you turn Stripe on. Study, scheduling, and export are not paid features.
+SQLite is the default (`file:./data/flashdeck.db`). Set `DATABASE_URL` to a Postgres URL for Vercel. See `.env.example`. `BILLING_ENABLED` stays `false` until you turn Stripe on. Study, scheduling, and export are not paid features. Hosted names and preview protection are in [docs/ops.md](docs/ops.md).
 
 Vercel project root: `apps/web`.
 
