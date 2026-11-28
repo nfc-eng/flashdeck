@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { isRevertSubject, revertBranch, revertPlan } from "./auto-revert.mjs";
+import {
+  compareLink,
+  isRevertSubject,
+  prCreateRefusal,
+  revertBranch,
+  revertComment,
+  revertPlan,
+} from "./auto-revert.mjs";
 
 const deployed = {
   autoRevert: "",
@@ -74,6 +81,47 @@ test("given a manual smoke run, when the tests fail, then the plan skips", () =>
 test("given the smoke passed, when AUTO_REVERT is on, then the plan skips", () => {
   const plan = revertPlan({ ...deployed, testFailed: false });
   assert.equal(plan.revert, false);
+});
+
+test("given Actions cannot open a pull request, when the revert branch is already pushed, then the issue gets the compare link and the step does not fail", () => {
+  const error =
+    "GraphQL: GitHub Actions is not permitted to create or approve pull requests";
+  assert.equal(prCreateRefusal(error), true);
+  const comment = revertComment({
+    prUrl: "",
+    error,
+    repo: "nfc-eng/flashdeck",
+    sha: "2a908efabc",
+  });
+  assert.equal(comment.fail, false);
+  assert.equal(
+    comment.body,
+    `Open the revert: ${compareLink("nfc-eng/flashdeck", "2a908efabc")}`,
+  );
+});
+
+test("given gh returns a pull request url, when the revert is published, then the comment links that pull request", () => {
+  const comment = revertComment({
+    prUrl: "https://github.com/nfc-eng/flashdeck/pull/62",
+    error: "",
+    repo: "nfc-eng/flashdeck",
+    sha: "2a908efabc",
+  });
+  assert.equal(comment.fail, false);
+  assert.equal(
+    comment.body,
+    "Revert pull request: https://github.com/nfc-eng/flashdeck/pull/62",
+  );
+});
+
+test("given gh fails for another reason, when the revert is published, then the step fails", () => {
+  const comment = revertComment({
+    prUrl: "",
+    error: "network down",
+    repo: "nfc-eng/flashdeck",
+    sha: "2a908efabc",
+  });
+  assert.equal(comment.fail, true);
 });
 
 test("given a revert branch for that commit already exists, when tests fail, then the plan skips", () => {

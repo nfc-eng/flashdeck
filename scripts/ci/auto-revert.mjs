@@ -23,6 +23,25 @@ export function revertBranch(sha) {
   return `revert/${String(sha).slice(0, 7)}`;
 }
 
+export function prCreateRefusal(error) {
+  return /not permitted to create or approve pull requests/iu.test(String(error ?? ""));
+}
+
+export function compareLink(repo, sha) {
+  return `https://github.com/${repo}/compare/main...${revertBranch(sha)}?expand=1`;
+}
+
+export function revertComment(input) {
+  if (input.prUrl) return { fail: false, body: `Revert pull request: ${input.prUrl}` };
+  if (prCreateRefusal(input.error)) {
+    return {
+      fail: false,
+      body: `Open the revert: ${compareLink(input.repo, input.sha)}`,
+    };
+  }
+  return { fail: true, body: "" };
+}
+
 export function revertPlan(input) {
   if (!allowsRevert(input.autoRevert)) return skip("AUTO_REVERT is off");
   if (input.eventName !== "status") return skip("only a Vercel status opens a revert");
@@ -95,24 +114,45 @@ function openRevert(sha) {
   git(["checkout", "-B", branch]);
   git(["revert", "--no-edit", sha]);
   git(["push", "-u", "origin", `HEAD:refs/heads/${branch}`]);
-  const url = gh([
-    "pr",
-    "create",
-    "--base",
-    "main",
-    "--head",
-    branch,
-    "--title",
-    `Revert "${subject}"`.slice(0, 240),
-    "--label",
-    "prod-broken",
-    "--body",
-    prBody(sha),
-  ]);
-  console.log(url);
+  const published = publishRevert(sha, subject, branch);
+  console.log(published.body);
   const issue = process.env.ISSUE_NUMBER;
-  if (!issue) return;
-  gh(["issue", "comment", issue, "--body", `Revert pull request: ${url}`]);
+  if (!issue || !published.body) return;
+  gh(["issue", "comment", issue, "--body", published.body]);
+}
+
+function publishRevert(sha, subject, branch) {
+  try {
+    const url = gh([
+      "pr",
+      "create",
+      "--base",
+      "main",
+      "--head",
+      branch,
+      "--title",
+      `Revert "${subject}"`.slice(0, 240),
+      "--label",
+      "prod-broken",
+      "--body",
+      prBody(sha),
+    ]);
+    return revertComment({ prUrl: url, error: "", repo: repository(), sha });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const comment = revertComment({
+      prUrl: "",
+      error: message,
+      repo: repository(),
+      sha,
+    });
+    if (comment.fail) throw error;
+    return comment;
+  }
+}
+
+function repository() {
+  return process.env.GITHUB_REPOSITORY ?? "nfc-eng/flashdeck";
 }
 
 function gh(args) {
