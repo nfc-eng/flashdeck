@@ -49,14 +49,16 @@ export function ImportForm({ collectionId }: { collectionId: string }) {
       />
       <Preview cards={preview.cards} issues={preview.issues} />
       {error ? <p className="text-miss">{error}</p> : null}
-      <button
-        type="submit"
-        data-tap
-        data-testid="import-commit"
-        className="flex min-h-12 items-center justify-center bg-ink px-4 text-base text-card"
-      >
-        {addLabel(preview.cards.length)}
-      </button>
+      {preview.issues.length === 0 ? (
+        <button
+          type="submit"
+          data-tap
+          data-testid="import-commit"
+          className="flex min-h-12 items-center justify-center bg-ink px-4 text-base text-card"
+        >
+          {addLabel(preview.cards.length)}
+        </button>
+      ) : null}
     </form>
   );
 }

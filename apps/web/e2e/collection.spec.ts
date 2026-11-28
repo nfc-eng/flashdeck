@@ -48,8 +48,8 @@ test("creates a collection, adds a card, imports JSON, and studies", async ({
   await expect(page.getByTestId("import-issue")).toHaveText("Row 1: Needs a back.");
   await shot(page, "06-import-invalid");
   await expectTargets(page);
-  await page.getByTestId("import-commit").click();
-  await expect(page.getByText("Fix the rows before adding them.")).toBeVisible();
+  await expect(page.getByTestId("import-commit")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Add \d+ cards?/u })).toHaveCount(0);
 
   const valid = [
     '{"front":"ser","back":"to be"}',
