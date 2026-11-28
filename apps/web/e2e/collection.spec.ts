@@ -26,6 +26,7 @@ test("creates a collection, adds a card, imports JSON, and studies", async ({
   await expectTargets(page);
 
   await page.getByTestId("add-card").click();
+  await expect(page.getByRole("heading", { name: "Add a card" })).toBeVisible();
   await shot(page, "04-add-card");
   await expectTargets(page);
   await page.getByLabel("Front").fill("ir");
@@ -42,6 +43,7 @@ test("creates a collection, adds a card, imports JSON, and studies", async ({
   await shot(page, "05-collection-with-card");
 
   await page.getByTestId("import").click();
+  await expect(page.getByRole("heading", { name: "Import" })).toBeVisible();
   await page.getByTestId("import-paste").fill('[{"front":"ser"}]');
   await expect(page.getByTestId("import-issue")).toHaveText("Row 1: Needs a back.");
   await shot(page, "06-import-invalid");
@@ -76,11 +78,12 @@ test("creates a collection, adds a card, imports JSON, and studies", async ({
 
 async function expectTargets(page: Page) {
   const taps = page.locator("[data-tap]");
+  await expect(taps.first()).toBeVisible();
   const count = await taps.count();
   expect(count).toBeGreaterThan(0);
   for (let index = 0; index < count; index += 1) {
     const target = taps.nth(index);
-    await target.scrollIntoViewIfNeeded();
+    await expect(target).toBeVisible();
     const box = await target.boundingBox();
     const label = (await target.innerText()).replaceAll(/\s+/gu, " ");
     expect(box?.height ?? 0, label).toBeGreaterThanOrEqual(44);
