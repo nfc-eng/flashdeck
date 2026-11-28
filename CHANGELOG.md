@@ -10,6 +10,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Added
 
 - When production smoke fails on a main deploy, a revert pull request is opened for that commit. You merge it yourself.
+- A production commit gets one smoke run at a time. A second status for that commit waits, and the running run is not cancelled.
 
 ## [0.1.0] - 2026-11-28
 
