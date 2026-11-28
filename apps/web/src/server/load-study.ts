@@ -64,8 +64,25 @@ export async function buildStudy(
     shareUrl: shareUrl(await ensureShare(db, deckId)),
     forcedKind: forcedKind(forced),
     cards: pinOriginal(forced, chosen),
+    leftOut: countQueue(cards, states, options.now).leftOut,
     variants: mapVariants(await variantsForDeck(db, deckId), ids),
   };
+}
+
+export function countQueue(
+  cards: CardRow[],
+  states: CardStateRow[],
+  now: number,
+): { queued: number; leftOut: number } {
+  const byState = new Map(states.map((state) => [state.card_id, state]));
+  const queued = buildQueue(
+    cards.map((card) => toQueue(card, byState.get(card.id) ?? null)),
+    limits(now),
+  ).length;
+  const eligible = cards.filter((card) =>
+    waiting(byState.get(card.id) ?? null, now),
+  ).length;
+  return { queued, leftOut: Math.max(0, eligible - queued) };
 }
 
 function pickCards(
@@ -77,14 +94,7 @@ function pickCards(
   const byState = new Map(states.map((state) => [state.card_id, state]));
   const queue = buildQueue(
     cards.map((card) => toQueue(card, byState.get(card.id) ?? null)),
-    {
-      now: options.now,
-      reviewCap: REVIEW_CAP,
-      newCap: NEW_CAP,
-      reviewsDone: 0,
-      newDone: 0,
-      random: options.random,
-    },
+    { ...limits(options.now), random: options.random },
   );
   const wanted = new Set(queue.map((item) => item.id));
   const dueIds = new Set(queue.filter((item) => !item.isNew).map((item) => item.id));
@@ -96,6 +106,21 @@ function pickCards(
   return ordered.map((card) =>
     toStudy(card, byState.get(card.id) ?? null, title, options.random),
   );
+}
+
+function limits(now: number) {
+  return {
+    now,
+    reviewCap: REVIEW_CAP,
+    newCap: NEW_CAP,
+    reviewsDone: 0,
+    newDone: 0,
+    random: () => 0,
+  };
+}
+
+function waiting(state: CardStateRow | null, now: number): boolean {
+  return state === null || state.due <= now;
 }
 
 function toQueue(card: CardRow, state: CardStateRow | null) {

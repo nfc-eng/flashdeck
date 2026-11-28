@@ -9,6 +9,7 @@ const secondary =
 
 export function CollectionScreen({ view }: { view: CollectionView }) {
   const hasCards = view.cards.length > 0;
+  const canStudy = hasCards && view.studyable;
   return (
     <main className="mx-auto grid max-w-xl gap-6 p-4 pb-28">
       <header className="grid gap-2">
@@ -20,7 +21,7 @@ export function CollectionScreen({ view }: { view: CollectionView }) {
           {cardCount(view.count)}, {view.due} due
         </p>
       </header>
-      {hasCards ? (
+      {canStudy ? (
         <Link
           href={`/study/${view.id}`}
           data-tap
@@ -29,9 +30,8 @@ export function CollectionScreen({ view }: { view: CollectionView }) {
         >
           Study
         </Link>
-      ) : (
-        <p>No cards yet.</p>
-      )}
+      ) : null}
+      {hasCards ? null : <p>No cards yet.</p>}
       <CardList cards={view.cards} />
       <div className="grid gap-3">
         <Link

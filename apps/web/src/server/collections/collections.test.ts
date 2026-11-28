@@ -36,7 +36,13 @@ describe("collection writes", () => {
       ownerKey: `device:${who.deviceId}`,
       now: Date.now(),
     });
-    expect(empty).toMatchObject({ title: "Verbs", count: 0, due: 0, cards: [] });
+    expect(empty).toMatchObject({
+      title: "Verbs",
+      count: 0,
+      due: 0,
+      cards: [],
+      studyable: false,
+    });
     const added = await addCollectionCard(db, who, made.id, {
       front: "ir",
       back: "to go",
@@ -53,6 +59,13 @@ describe("collection writes", () => {
     ]);
     expect(await variantsForDeck(db, made.id)).not.toEqual([]);
     expect(again?.id).not.toBe(added?.id);
+    const listed = await readCollection(db, made.id, {
+      userId: who.userId,
+      deviceId: who.deviceId,
+      ownerKey: `device:${who.deviceId}`,
+      now: Date.now(),
+    });
+    expect(listed?.studyable).toBe(true);
     expect(
       await addCollectionCard(db, owner("other"), made.id, { front: "a", back: "b" }),
     ).toBeNull();

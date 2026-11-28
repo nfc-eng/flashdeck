@@ -19,6 +19,7 @@ export type StudyBundle = {
   title: string;
   shareUrl: string;
   cards: StudyCard[];
+  leftOut: number;
   variants: {
     id: string;
     cardId: string;
