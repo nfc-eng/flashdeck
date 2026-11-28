@@ -18,6 +18,7 @@ vi.mock("next/link", () => ({
   },
 }));
 
+import { AddCardForm } from "../components/add-card-form";
 import { CollectionScreen } from "../components/collection-screen";
 import { NameForm } from "../components/name-form";
 
@@ -52,9 +53,14 @@ describe("collection screens", () => {
     expect(html).toContain(`/study/${view.id}`);
   });
 
-  it("renders the name form", () => {
+  it("renders the name and card forms", () => {
     const name = renderToStaticMarkup(createElement(NameForm));
+    const card = renderToStaticMarkup(
+      createElement(AddCardForm, { collectionId: view.id }),
+    );
     expect(name).toContain("Create");
-    expect(name).toContain("Name");
+    expect(card).toContain("Save and add another");
+    expect(card).toContain("Front");
+    expect(card).toContain("Back");
   });
 });
