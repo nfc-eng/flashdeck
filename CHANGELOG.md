@@ -10,6 +10,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Added
 
 - When production smoke fails on a main deploy, a revert pull request is opened for that commit. You merge it yourself.
+- A weekly mutation run checks the scheduler and the card parser. It fails if the score drops more than five points from 74.45%.
 
 ## [0.1.0] - 2026-11-28
 

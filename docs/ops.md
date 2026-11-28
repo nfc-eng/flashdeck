@@ -39,3 +39,9 @@ When production smoke fails on a commit that is on main, the workflow opens a re
 A setup failure (install or Chromium) opens `prod-smoke-infra` and does not open a revert. A commit whose subject starts with `Revert` is left alone, so a bad revert does not revert itself. A manual smoke run does not open a revert.
 
 The repository variable `AUTO_REVERT` defaults to on when it is unset. Set it to `off` to stop opening revert pull requests. `false`, `0`, and `no` also switch it off.
+
+## Mutation testing
+
+`pnpm mutation` runs Stryker on `packages/srs` and `packages/cards`. The workflow `.github/workflows/mutation.yml` runs that command every Monday at 15:00 UTC, and you can start the same workflow by hand. Pull requests leave it off.
+
+The mutation score on the scheduler and the card parser is 74.45%. The run fails when the score falls under 69.45%, five points under that baseline.
