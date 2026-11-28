@@ -1,13 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 
-test("a bad row hides the add button", async ({ page }) => {
+test("a bad row stays on the preview and the good row can be added", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const id = await collection(page);
   await page.goto(`/c/${id}/import`);
   await page.getByTestId("import-paste").fill("cat - a small animal\nonly-front");
   await expect(page.getByTestId("import-issue")).toBeVisible();
-  await expect(page.getByTestId("import-commit")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add 1 card" })).toHaveCount(0);
+  await expect(page.getByTestId("import-commit")).toBeEnabled();
+  await expect(page.getByTestId("import-commit")).toHaveText("Add 1 card, skip 1");
+  await expect(page.locator("p[role='alert']")).toContainText("front and a back");
 });
 
 test("a header row is not imported as a card", async ({ page }) => {

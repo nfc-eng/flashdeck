@@ -9,27 +9,21 @@ export function ImportForm({ collectionId }: { collectionId: string }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const preview = useMemo(() => previewImport(text), [text]);
-
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const blocked = blockReason(preview.cards.length, preview.issues.length);
-    if (blocked) {
-      setError(blocked);
-      return;
-    }
-    void sendImport(collectionId, text).then((message) => {
-      if (message) {
-        setError(message);
-        return;
-      }
-      router.push(`/c/${collectionId}`);
-    });
-  }
-
   return (
-    <form className="grid gap-4" onSubmit={onSubmit}>
+    <form
+      className="grid gap-4"
+      onSubmit={(event) =>
+        submit(event, {
+          collectionId,
+          text,
+          preview,
+          setError,
+          push: (href) => router.push(href),
+        })
+      }
+    >
       <label className="grid gap-2 text-base" htmlFor="import-paste">
-        Paste JSON, CSV, or front - back lines
+        Paste JSON, CSV, or front, back lines
         <textarea
           id="import-paste"
           data-testid="import-paste"
@@ -38,7 +32,7 @@ export function ImportForm({ collectionId }: { collectionId: string }) {
             setText(event.target.value);
             setError("");
           }}
-          className="min-h-40 border border-ink bg-card p-3 text-base"
+          className="min-h-40 border-2 border-ink bg-card p-3 text-base placeholder:text-muted"
         />
       </label>
       <FilePick
@@ -49,29 +43,58 @@ export function ImportForm({ collectionId }: { collectionId: string }) {
       />
       <Preview cards={preview.cards} issues={preview.issues} />
       {error ? (
-        <p className="text-miss" role="alert">
+        <p className="border-l-4 border-miss pl-3 text-base text-miss" role="alert">
           {error}
         </p>
       ) : null}
-      {preview.issues.length === 0 ? (
-        <button
-          type="submit"
-          data-tap
-          data-testid="import-commit"
-          className="flex min-h-12 items-center justify-center bg-ink px-4 text-base text-card"
-        >
-          {addLabel(preview.cards.length)}
-        </button>
-      ) : null}
+      <button
+        type="submit"
+        data-tap
+        data-testid="import-commit"
+        disabled={preview.cards.length === 0}
+        className="min-h-14 bg-ink px-4 text-start text-base font-semibold text-card disabled:opacity-40"
+      >
+        {commitLabel(preview.cards.length, preview.issues.length)}
+      </button>
     </form>
   );
+}
+
+function submit(
+  event: FormEvent<HTMLFormElement>,
+  input: {
+    collectionId: string;
+    text: string;
+    preview: { cards: ImportCard[]; issues: ImportIssue[] };
+    setError: (value: string) => void;
+    push: (href: string) => void;
+  },
+): void {
+  event.preventDefault();
+  if (input.preview.cards.length === 0) {
+    input.setError(
+      input.preview.issues.length > 0
+        ? "Fix the rows before adding them."
+        : "Paste at least one card.",
+    );
+    return;
+  }
+  const payload =
+    input.preview.issues.length > 0 ? rowsOf(input.preview.cards) : input.text;
+  void sendImport(input.collectionId, payload).then((message) => {
+    if (message) {
+      input.setError(message);
+      return;
+    }
+    input.push(`/c/${input.collectionId}`);
+  });
 }
 
 function FilePick({ onText }: { onText: (text: string) => void }) {
   return (
     <label
       data-tap
-      className="inline-flex min-h-12 cursor-pointer items-center border border-ink px-4 text-base"
+      className="inline-flex min-h-12 cursor-pointer items-center border-2 border-ink px-4 text-base"
     >
       Choose a file
       <input
@@ -88,34 +111,35 @@ function FilePick({ onText }: { onText: (text: string) => void }) {
 }
 
 function Preview(props: { cards: ImportCard[]; issues: ImportIssue[] }) {
+  if (props.cards.length === 0 && props.issues.length === 0) return null;
   return (
-    <div className="grid gap-3">
-      <CardPreview cards={withKeys(props.cards)} />
-      {props.issues.map((issue) => (
-        <p
-          key={`${issue.row}-${issue.message}`}
-          className="text-miss"
-          role="alert"
-          data-testid="import-issue"
-        >
-          Row {issue.row}: {issue.message}
+    <div className="grid gap-3" data-testid="import-preview">
+      <ul className="grid">
+        {withKeys(props.cards).map((row, index) => (
+          <li key={row.key} className="border-t-2 border-ink py-3">
+            <p className="font-mono text-sm">{numberOf(index + 1)}</p>
+            <span className="block text-lg font-semibold">{row.card.front}</span>
+            <span className="block text-base text-muted">{row.card.back}</span>
+          </li>
+        ))}
+        {props.issues.map((issue) => (
+          <li
+            key={`${issue.row}-${issue.message}`}
+            className="border-t-2 border-miss py-3"
+          >
+            <p className="font-mono text-sm">{numberOf(issue.row)}</p>
+            <p className="text-base text-miss" data-testid="import-issue">
+              Row {issue.row}: {issue.message}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {props.issues.length > 0 ? (
+        <p role="alert" className="border-l-4 border-miss pl-3 text-base text-miss">
+          {props.issues.map((issue) => `Row ${issue.row}: ${issue.message}`).join(" ")}
         </p>
-      ))}
+      ) : null}
     </div>
-  );
-}
-
-function CardPreview({ cards }: { cards: { key: string; card: ImportCard }[] }) {
-  if (cards.length === 0) return null;
-  return (
-    <ul className="grid gap-2" data-testid="import-preview">
-      {cards.map((row) => (
-        <li key={row.key} className="border border-ink bg-card px-3 py-3">
-          <span className="block text-base">{row.card.front}</span>
-          <span className="block text-base text-muted">{row.card.back}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -129,16 +153,26 @@ function withKeys(cards: ImportCard[]): { key: string; card: ImportCard }[] {
   });
 }
 
-function blockReason(cards: number, issues: number): string | null {
-  if (issues > 0) return "Fix the rows before adding them.";
-  if (cards === 0) return "Paste at least one card.";
-  return null;
+function commitLabel(cards: number, issues: number): string {
+  if (issues > 0 && cards === 0) {
+    return issues === 1 ? "Fix 1 row to add cards" : `Fix ${issues} rows to add cards`;
+  }
+  if (issues > 0) {
+    const added = cards === 1 ? "Add 1 card" : `Add ${cards} cards`;
+    const skipped = issues === 1 ? "skip 1" : `skip ${issues}`;
+    return `${added}, ${skipped}`;
+  }
+  if (cards === 1) return "Add 1 card";
+  if (cards === 0) return "Add cards";
+  return `Add ${cards} cards`;
 }
 
-function addLabel(count: number): string {
-  if (count === 0) return "Add cards";
-  if (count === 1) return "Add 1 card";
-  return `Add ${count} cards`;
+function numberOf(row: number): string {
+  return String(row).padStart(2, "0");
+}
+
+function rowsOf(cards: ImportCard[]): string {
+  return cards.map((card) => `${card.front}\t${card.back}`).join("\n");
 }
 
 async function sendImport(collectionId: string, text: string): Promise<string | null> {
