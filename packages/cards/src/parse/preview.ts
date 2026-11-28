@@ -33,13 +33,29 @@ function previewJson(text: string): ImportPreview {
 
 function previewLines(text: string): ImportPreview {
   const parsed = parseCards(text);
+  const cards = parsed.cards.map((card) => ({
+    front: card.term,
+    back: card.definition,
+  }));
   return {
-    cards: parsed.cards.map((card) => ({ front: card.term, back: card.definition })),
+    cards: dropHeader(cards),
     issues: parsed.skipped.map((row) => ({
       row: lineOf(text, row.raw),
       message: lineMessage(row.reason),
     })),
   };
+}
+
+function dropHeader(cards: ImportCard[]): ImportCard[] {
+  const first = cards[0];
+  if (!first || !headerPair(first.front, first.back)) return cards;
+  return cards.slice(1);
+}
+
+function headerPair(front: string, back: string): boolean {
+  const left = front.trim().toLowerCase();
+  const right = back.trim().toLowerCase();
+  return pairs.some((pair) => pair[0] === left && pair[1] === right);
 }
 
 function pushRow(preview: ImportPreview, row: unknown, line: number): void {
