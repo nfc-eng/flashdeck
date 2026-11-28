@@ -40,11 +40,15 @@ jobs:
       - id: flow
         continue-on-error: true
         run: pnpm exec playwright test -c e2e/playwright.config.ts
-      - if: steps.flow.outcome == 'failure'
+      - id: phones
+        continue-on-error: true
+        run: pnpm exec playwright test -c e2e/playwright.phone.config.ts
+      - if: steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          FLOW_FAILED: "true"
+          FLOW_FAILED: ${{ steps.flow.outcome == 'failure' }}
+          PHONES_FAILED: ${{ steps.phones.outcome == 'failure' }}
         run: node scripts/ci/open-prod-issue.mjs
-      - if: steps.flow.outcome == 'failure'
+      - if: steps.flow.outcome == 'failure' || steps.phones.outcome == 'failure'
         run: exit 1
