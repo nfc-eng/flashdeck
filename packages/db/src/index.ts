@@ -1,7 +1,17 @@
 export { newId, shortCode } from "./ids";
 export { many, migrate, openDatabase, run } from "./open";
 export type { AppDatabase } from "./open";
-export { cardsInDeck, getDeck, insertCard, insertDeck, listDecks } from "./repo/decks";
+export { collectionCounts, listCollections } from "./repo/counts";
+export type { CollectionSummary } from "./repo/counts";
+export {
+  cardsInDeck,
+  deckForOwner,
+  getDeck,
+  insertCard,
+  insertDeck,
+  listDecks,
+  touchDeck,
+} from "./repo/decks";
 export type { CardRow, DeckRow } from "./repo/decks";
 export { gradesForAll, gradesForDevice } from "./repo/measure";
 export type { GradeRow } from "./repo/measure";
