@@ -39,7 +39,7 @@ describe("deck lifecycle", () => {
     await countOpen(db, code);
     await revokeShare(db, code);
     expect(await ensureShare(db, deckId)).not.toBe(code);
-    expect((await shareByCode(db, code))?.revoked_at).toEqual(expect.any(Number));
+    expect(Number((await shareByCode(db, code))?.revoked_at)).toBeGreaterThan(0);
   });
 
   it("drops an undone review from the grade tables", async () => {
