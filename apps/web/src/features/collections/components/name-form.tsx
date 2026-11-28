@@ -39,7 +39,11 @@ export function NameForm() {
           className="min-h-12 border border-ink bg-card px-3 text-base"
         />
       </label>
-      {error ? <p className="text-miss">{error}</p> : null}
+      {error ? (
+        <p className="text-miss" role="alert">
+          {error}
+        </p>
+      ) : null}
       <button
         type="submit"
         data-tap

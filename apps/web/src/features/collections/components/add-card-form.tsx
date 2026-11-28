@@ -44,7 +44,7 @@ export function AddCardForm({ collectionId }: { collectionId: string }) {
       <p aria-live="polite" className="min-h-6 text-base text-muted">
         {notice}
       </p>
-      {error ? <p className="text-miss">{error}</p> : null}
+      <Alert text={error} />
       <button
         type="submit"
         data-tap
@@ -61,6 +61,15 @@ export function AddCardForm({ collectionId }: { collectionId: string }) {
         Back to collection
       </Link>
     </form>
+  );
+}
+
+function Alert({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <p className="text-miss" role="alert">
+      {text}
+    </p>
   );
 }
 
