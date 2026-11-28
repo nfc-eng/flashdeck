@@ -48,7 +48,11 @@ export function ImportForm({ collectionId }: { collectionId: string }) {
         }}
       />
       <Preview cards={preview.cards} issues={preview.issues} />
-      {error ? <p className="text-miss">{error}</p> : null}
+      {error ? (
+        <p className="text-miss" role="alert">
+          {error}
+        </p>
+      ) : null}
       {preview.issues.length === 0 ? (
         <button
           type="submit"
@@ -91,6 +95,7 @@ function Preview(props: { cards: ImportCard[]; issues: ImportIssue[] }) {
         <p
           key={`${issue.row}-${issue.message}`}
           className="text-miss"
+          role="alert"
           data-testid="import-issue"
         >
           Row {issue.row}: {issue.message}
