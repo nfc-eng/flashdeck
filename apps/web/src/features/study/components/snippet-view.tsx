@@ -8,10 +8,16 @@ hljs.registerLanguage("javascript", javascript);
 export function SnippetView({ code }: { code: string }) {
   const html = hljs.highlight(code, { language: "javascript" }).value;
   return (
-    <pre
-      data-snippet
-      className="mt-4 max-w-full overflow-x-auto font-mono text-base leading-relaxed"
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <section
+      aria-label="Code"
+      tabIndex={0}
+      className="mt-4 max-w-full overflow-x-auto border-l-4 border-ink bg-sunken p-3"
+    >
+      <pre
+        data-snippet
+        className="font-mono text-base"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    </section>
   );
 }

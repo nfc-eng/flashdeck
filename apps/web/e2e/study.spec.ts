@@ -45,6 +45,19 @@ test("creates a deck from a paste and opens the share link", async ({
   await fresh.close();
 });
 
+test("a pending swipe keeps its tint on the rating step", async ({ page }) => {
+  await page.goto("/new");
+  await page.getByTestId("paste").fill("tide\tthe rise and fall of the sea\nwave\ta moving ridge");
+  await page.getByLabel("Deck title").fill("Shore");
+  await page.getByTestId("done").click();
+  await page.getByTestId("show-answer").click();
+  await page.getByTestId("got-it").click();
+  await expect(page.getByTestId("card")).toHaveClass(/bg-good-bg/u);
+  await expect(page.getByTestId("card")).toContainText("Got it");
+  await expect(page.getByTestId("confidence-4")).toBeVisible();
+  await expect(page.locator(".stack")).toHaveAttribute("data-stack", "1");
+});
+
 test("a right swipe opens the confidence strip", async ({ page }) => {
   await page.goto("/new");
   await page.getByTestId("paste").fill("tide\tthe rise and fall of the sea");

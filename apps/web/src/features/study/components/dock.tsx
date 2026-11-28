@@ -3,42 +3,41 @@
 import type { Confidence } from "@flashdeck/srs";
 
 import type { Face } from "../lib/face";
+import { RATING_GAPS, type SwipeSide } from "../lib/present/screen";
+import { AttemptDock } from "./attempt-dock";
+import { GradeButtons } from "./grade-buttons";
 import { RatingStrip } from "./rating-strip";
+import { UndoRow } from "./undo-row";
 
 export function Dock(props: {
   phase: "ask" | "answer" | "rate" | "attempt" | "feedback";
   face: Face;
   attempt: string;
-  gaps: string[];
   canUndo: boolean;
   onAttempt: (value: string) => void;
   onLock: () => void;
   onReveal: () => void;
-  onSwipe: (swipe: "left" | "right") => void;
+  onSwipe: (swipe: SwipeSide) => void;
   onRate: (confidence: Confidence) => void;
   onUndo: () => void;
   onNext: () => void;
 }) {
+  if (props.phase === "rate") {
+    return (
+      <div data-dock className="dock grid px-4 pt-3">
+        <RatingStrip
+          gaps={RATING_GAPS}
+          canUndo={props.canUndo}
+          onUndo={props.onUndo}
+          onRate={props.onRate}
+        />
+      </div>
+    );
+  }
   return (
-    <div data-dock className="dock grid gap-2 px-4">
-      <UndoButton disabled={!props.canUndo} onUndo={props.onUndo} />
+    <div data-dock className="dock grid px-4 pt-3">
+      <UndoRow disabled={!props.canUndo} onUndo={props.onUndo} />
       <DockStep {...props} />
-    </div>
-  );
-}
-
-function UndoButton({ disabled, onUndo }: { disabled: boolean; onUndo: () => void }) {
-  return (
-    <div className="flex">
-      <button
-        type="button"
-        data-testid="undo"
-        className="min-h-11 min-w-11 border border-ink bg-card px-3 text-base disabled:text-muted"
-        disabled={disabled}
-        onClick={onUndo}
-      >
-        Undo
-      </button>
     </div>
   );
 }
@@ -47,32 +46,17 @@ function DockStep(props: {
   phase: "ask" | "answer" | "rate" | "attempt" | "feedback";
   face: Face;
   attempt: string;
-  gaps: string[];
   onAttempt: (value: string) => void;
   onLock: () => void;
   onReveal: () => void;
-  onSwipe: (swipe: "left" | "right") => void;
-  onRate: (confidence: Confidence) => void;
+  onSwipe: (swipe: SwipeSide) => void;
   onNext: () => void;
 }) {
-  if (props.phase === "rate")
-    return <RatingStrip gaps={props.gaps} showGaps onRate={props.onRate} />;
-  if (props.phase === "ask") {
-    return (
-      <button
-        type="button"
-        data-testid="show-answer"
-        className="min-h-12 bg-ink text-base text-card"
-        onClick={props.onReveal}
-      >
-        Show answer
-      </button>
-    );
-  }
+  if (props.phase === "ask") return <ShowAnswer onReveal={props.onReveal} />;
   if (props.phase === "answer") return <GradeButtons onSwipe={props.onSwipe} />;
   if (props.phase === "attempt") {
     return (
-      <Attempt
+      <AttemptDock
         face={props.face}
         attempt={props.attempt}
         onAttempt={props.onAttempt}
@@ -84,7 +68,7 @@ function DockStep(props: {
     <button
       type="button"
       data-testid="next-card"
-      className="min-h-12 bg-ink text-base text-card"
+      className="min-h-14 bg-ink px-4 text-start text-base font-semibold text-card hover:bg-accent active:bg-accent"
       onClick={props.onNext}
     >
       Next card
@@ -92,75 +76,18 @@ function DockStep(props: {
   );
 }
 
-function GradeButtons({ onSwipe }: { onSwipe: (swipe: "left" | "right") => void }) {
+function ShowAnswer({ onReveal }: { onReveal: () => void }) {
   return (
-    <div className="grid flex-1 grid-cols-2 gap-2">
-      <button
-        type="button"
-        data-testid="miss"
-        className="min-h-12 border border-ink bg-miss-bg text-base text-miss"
-        onClick={() => onSwipe("left")}
-      >
-        {"Didn't get it"}
-      </button>
-      <button
-        type="button"
-        data-testid="got-it"
-        className="min-h-12 border border-ink bg-good-bg text-base text-good"
-        onClick={() => onSwipe("right")}
-      >
-        Got it
-      </button>
-    </div>
-  );
-}
-
-function Attempt(props: {
-  face: Face;
-  attempt: string;
-  onAttempt: (value: string) => void;
-  onLock: () => void;
-}) {
-  if (props.face.choices) {
-    return (
-      <div className="grid gap-2">
-        {props.face.choices.map((choice) => (
-          <button
-            key={choice}
-            type="button"
-            data-testid="choice"
-            className="min-h-12 border border-ink bg-card text-start text-base"
-            onClick={() => {
-              props.onAttempt(choice);
-              props.onLock();
-            }}
-          >
-            {choice}
-          </button>
-        ))}
-      </div>
-    );
-  }
-  return (
-    <div className="grid gap-2">
-      <label className="text-base" htmlFor="prediction">
-        What does this print?
-      </label>
-      <textarea
-        id="prediction"
-        data-testid="prediction"
-        className="min-h-12 border border-ink bg-card p-3 font-mono text-base"
-        value={props.attempt}
-        onChange={(event) => props.onAttempt(event.target.value)}
-      />
-      <button
-        type="button"
-        data-testid="lock-answer"
-        className="min-h-12 bg-ink text-card text-base"
-        onClick={props.onLock}
-      >
-        Lock answer
-      </button>
-    </div>
+    <button
+      type="button"
+      data-testid="show-answer"
+      className="flex min-h-14 items-center justify-between bg-ink px-4 text-base font-semibold text-card hover:bg-accent active:bg-accent"
+      onClick={onReveal}
+    >
+      Show answer
+      <span className="hint border-2 border-ink bg-paper px-1 font-mono text-sm text-muted">
+        Space
+      </span>
+    </button>
   );
 }
