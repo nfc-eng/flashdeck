@@ -13,9 +13,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - If Actions cannot open that pull request, the revert branch stays and the smoke issue links the compare page.
 - You can preview a paste of JSON, CSV, or front-and-back lines before it is saved. A header row named front/back, term/definition, or question/answer is skipped.
 - Cards you have not seen count as ready to study. The home line is "6 to study" or "Done for today". The collection header is "6 cards, 6 to study", "6 cards, 2 to study", or "6 cards, done for today".
-
-### Fixed
-
 - A rating survives an immediate reload. The next card stays the next card.
 
 ## [0.1.0] - 2026-11-28
