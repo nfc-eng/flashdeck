@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { progressLabel } from "../components/study-screen";
 import { advance, commitAttempt, undoModel } from "./advance";
 import { faceFor } from "./face";
 import { gradeAttempt, gradeReview } from "./grade-attempt";
@@ -73,6 +74,12 @@ describe("study helpers", () => {
     expect(undone.attempt).toBe("");
     expect(undone.showAnswer).toBe(false);
     expect(undone.queue[0]?.id).toBe(card.id);
+  });
+
+  it("counts a requeued miss in the session total", () => {
+    expect(progressLabel(0, 20)).toBe("1 of 20");
+    expect(progressLabel(1, 19)).toBe("2 of 20");
+    expect(progressLabel(1, 20)).toBe("2 of 21");
   });
 
   it("drops a miss note when the next card starts", () => {
