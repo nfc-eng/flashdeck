@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- When production smoke fails on a main deploy, a revert pull request is opened for that commit. You merge it yourself.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added

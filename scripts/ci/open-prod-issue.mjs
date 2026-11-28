@@ -39,6 +39,12 @@ export function smokeReport(input) {
   return null;
 }
 
+export function issueNumberFromUrl(url) {
+  const match = /\/issues\/(\d+)\s*$/u.exec(String(url ?? ""));
+  if (!match) return null;
+  return Number(match[1]);
+}
+
 export function openIssueNumber(issues) {
   if (!Array.isArray(issues)) return null;
   const found = issues.find(
@@ -141,9 +147,9 @@ function publish(report) {
       input: body,
       stdio: ["pipe", "inherit", "inherit"],
     });
-    return;
+    return existing;
   }
-  execFileSync(
+  const url = execFileSync(
     "gh",
     [
       "issue",
@@ -155,8 +161,10 @@ function publish(report) {
       "--body",
       body,
     ],
-    { stdio: "inherit" },
-  );
+    { encoding: "utf8" },
+  ).trim();
+  console.log(url);
+  return issueNumberFromUrl(url);
 }
 
 function outcomesFromEnv() {
@@ -180,7 +188,15 @@ function main() {
     testLines,
   });
   if (!report) return;
-  publish(report);
+  writeOutput("issue_number", publish(report));
+}
+
+function writeOutput(name, value) {
+  if (value === undefined || value === null) return;
+  const file = process.env.GITHUB_OUTPUT;
+  const line = `${name}=${value}\n`;
+  if (file) fs.appendFileSync(file, line);
+  else console.log(line.trim());
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
