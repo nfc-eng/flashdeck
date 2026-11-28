@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { advance, undoModel } from "./advance";
+import { advance, rateLocked, undoModel } from "./advance";
 import { faceFor } from "./face";
 import { gradeAttempt, gradeReview } from "./grade-attempt";
 import { openModel } from "./machine";
@@ -60,5 +60,13 @@ describe("study helpers", () => {
     expect(next.queue[0]?.id).toBe("1");
     const undone = undoModel(next);
     expect(undone.phase).toBe("attempt");
+  });
+
+  it("undoes a rating that was locked before confidence", () => {
+    const model = openModel([card], true, 15);
+    const rated = rateLocked(model, "right", null);
+    expect(rated.phase).toBe("feedback");
+    expect(rated.showAnswer).toBe(true);
+    expect(undoModel(rated).phase).toBe("attempt");
   });
 });

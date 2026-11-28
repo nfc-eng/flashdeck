@@ -32,14 +32,19 @@ test("creates a deck from a paste and opens the share link", async ({
   const card = visitor.getByTestId("card");
   await expect(card).toBeVisible();
   await expect(card).toContainText(/library|room|cat|animal/iu);
-  if (await visitor.getByTestId("show-answer").count()) {
-    await visitor.getByTestId("show-answer").click();
+  const show = visitor.getByTestId("show-answer");
+  const choice = visitor.getByTestId("choice").first();
+  await expect(show.or(choice)).toBeVisible();
+  if (await show.isVisible()) {
+    await show.click();
     await visitor.getByTestId("got-it").click();
-  } else if (await visitor.getByTestId("choice").count()) {
-    await visitor.getByTestId("choice").first().click();
+  } else {
+    await choice.click();
   }
   await visitor.getByTestId("confidence-4").click();
-  await visitor.getByTestId("undo").click();
+  const undo = visitor.getByTestId("undo");
+  await expect(undo).toBeEnabled();
+  await undo.click();
   await expect(card).toBeVisible();
   await expect(visitor.getByTestId("share")).toBeVisible();
   await fresh.close();
