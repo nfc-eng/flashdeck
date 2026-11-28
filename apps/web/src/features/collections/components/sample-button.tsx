@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function SeedButton() {
+export function SampleButton() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   return (
     <button
       type="button"
+      data-tap
       className="min-h-12 border border-ink bg-card text-base"
       disabled={pending}
       onClick={() => {

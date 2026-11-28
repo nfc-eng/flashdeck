@@ -31,7 +31,6 @@ export function commitAttempt(
 export function advance(
   model: Model,
   swipe: "left" | "right",
-  note: string | null,
   autoNext: boolean,
 ): Model {
   const current = model.queue[0];
@@ -45,7 +44,7 @@ export function advance(
     phase,
     attempt: "",
     showAnswer: false,
-    note,
+    note: null,
     reviewed,
     pendingSwipe: null,
     history: [...model.history, snapshot(model)],

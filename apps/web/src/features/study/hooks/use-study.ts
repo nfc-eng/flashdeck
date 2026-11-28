@@ -45,9 +45,7 @@ export function useStudy(bundle: StudyBundle) {
       });
     },
     next: () =>
-      setModel((current) =>
-        advance(current, current.pendingSwipe ?? "right", current.note, true),
-      ),
+      setModel((current) => advance(current, current.pendingSwipe ?? "right", true)),
     undo: () => {
       const last = logged.current.pop();
       if (last) void remember(revertPayload(last));
@@ -102,7 +100,7 @@ function applyRate(
       ? "You were sure, and the answer was different. This card comes back in a few cards."
       : null;
   if (model.pendingSwipe === null) return commitAttempt(model, swipe, note);
-  return advance({ ...model, pendingSwipe: swipe }, swipe, note, false);
+  return advance({ ...model, pendingSwipe: swipe }, swipe, false);
 }
 
 function reviewPayload(input: {
