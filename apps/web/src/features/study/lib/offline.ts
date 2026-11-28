@@ -37,22 +37,61 @@ export function memoryQueue(): ReviewQueue {
   };
 }
 
+export type PostResult = "sent" | "retry" | "hold";
+
+const REVIEW_RETRY_MS = 1000;
+
+/** 429 retries later. Any other failure stays queued until the browser is online. */
+export function postResult(status: number): PostResult {
+  if (status === 429) return "retry";
+  if (status >= 200 && status < 300) return "sent";
+  return "hold";
+}
+
 export async function flushQueue(
   queue: ReviewQueue,
-  post: (body: string) => Promise<boolean>,
-): Promise<number> {
+  post: (body: string) => Promise<PostResult>,
+): Promise<{ sent: number; retry: boolean }> {
   const rows = await queue.pending();
   let sent = 0;
   for (const row of rows) {
-    const ok = await post(JSON.stringify(row));
-    if (!ok) return sent;
+    const result = await post(JSON.stringify(row));
+    if (result !== "sent") return { sent, retry: result === "retry" };
     await queue.drop(row.clientEventId);
     sent += 1;
   }
-  return sent;
+  return { sent, retry: false };
+}
+
+/** Keep a refused rating and ask the caller to flush again after the delay. */
+export async function flushAndRetry(
+  queue: ReviewQueue,
+  post: (body: string) => Promise<PostResult>,
+  schedule: (delayMs: number) => void,
+): Promise<void> {
+  const result = await flushQueue(queue, post);
+  if (result.retry) schedule(REVIEW_RETRY_MS);
+}
+
+/** Arm one retry. A second 429 while that retry is waiting does not add another. */
+export function createRetryScheduler(
+  wait: (delayMs: number, run: () => void) => void,
+): (run: () => void) => void {
+  let pending = false;
+  return (run) => {
+    if (pending) return;
+    pending = true;
+    wait(REVIEW_RETRY_MS, () => {
+      pending = false;
+      run();
+    });
+  };
 }
 
 const browser = browserQueue();
+const armRetry = createRetryScheduler((delayMs, run) => {
+  setTimeout(run, delayMs);
+});
 
 export async function remember(payload: ReviewPayload): Promise<void> {
   await browser.put(payload);
@@ -60,19 +99,23 @@ export async function remember(payload: ReviewPayload): Promise<void> {
 }
 
 export async function flushBrowserQueue(): Promise<void> {
-  await flushQueue(browser, send);
+  const result = await flushQueue(browser, send);
+  if (!result.retry) return;
+  armRetry(() => {
+    void flushBrowserQueue();
+  });
 }
 
-async function send(body: string): Promise<boolean> {
+async function send(body: string): Promise<PostResult> {
   try {
     const response = await fetch("/api/reviews", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body,
     });
-    return response.ok;
+    return postResult(response.status);
   } catch {
-    return false;
+    return "hold";
   }
 }
 
