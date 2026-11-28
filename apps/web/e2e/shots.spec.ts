@@ -44,6 +44,10 @@ test("a text card keeps the swipe tint", async ({ page }) => {
   await page.getByTestId("paste").fill("tide\tthe rise and fall of the sea");
   await page.getByLabel("Deck title").fill("Shore");
   await page.getByTestId("done").click();
+  await expect(page.getByTestId("card")).toBeVisible();
+  const url = new URL(page.url());
+  url.searchParams.set("face", "reverse");
+  await page.goto(url.toString());
   await page.getByTestId("show-answer").click();
   await page.getByTestId("got-it").click();
   await expect(page.getByTestId("confidence-1")).toBeVisible();
