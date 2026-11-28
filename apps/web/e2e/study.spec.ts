@@ -39,7 +39,13 @@ test("creates a deck from a paste and opens the share link", async ({
     await visitor.getByTestId("choice").first().click();
   }
   await visitor.getByTestId("confidence-4").click();
-  await visitor.getByTestId("undo").click();
+  const undo = visitor.getByTestId("undo");
+  const next = visitor.getByTestId("next-card");
+  await expect(async () => {
+    if (!(await undo.isEnabled()) && (await next.isVisible())) await next.click();
+    await expect(undo).toBeEnabled({ timeout: 500 });
+  }).toPass();
+  await undo.click();
   await expect(card).toBeVisible();
   await expect(visitor.getByTestId("share")).toBeVisible();
   await fresh.close();
