@@ -29,5 +29,23 @@ describe("parseCards", () => {
   it("flags a definition with two sentences", () => {
     expect(needsSplit("Cats sleep. Dogs run.")).toBe(true);
     expect(needsSplit("Cats sleep")).toBe(false);
+    expect(needsSplit("a".repeat(181))).toBe(true);
+  });
+
+  it("keeps a comma inside quotes and unescapes doubled quotes", () => {
+    const parsed = parseCards('"tide, the sea","say ""hi"""');
+    expect(parsed.cards).toEqual([{ term: "tide, the sea", definition: 'say "hi"' }]);
+    expect(parseCards('"",a definition').skipped).toHaveLength(1);
+    expect(parseCards(" \n")).toEqual({ cards: [], skipped: [] });
+  });
+
+  it("pairs semicolon rows and honors an explicit separator", () => {
+    const paired = parseCards("tide;the rise and fall of the sea;ember;a glowing coal");
+    expect(paired.cards).toEqual([
+      { term: "tide", definition: "the rise and fall of the sea" },
+      { term: "ember", definition: "a glowing coal" },
+    ]);
+    const named = parseCards("tide|the sea", { termSep: "|" });
+    expect(named.cards[0]).toEqual({ term: "tide", definition: "the sea" });
   });
 });

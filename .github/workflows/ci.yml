@@ -73,6 +73,20 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/flashdeck
 
+  pr-size:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test scripts/ci/pr-size.test.ts
+      - run: git fetch origin ${{ github.base_ref }}
+      - run: node scripts/ci/pr-size.ts origin/${{ github.base_ref }}...HEAD
+
   docker:
     runs-on: ubuntu-latest
     steps:

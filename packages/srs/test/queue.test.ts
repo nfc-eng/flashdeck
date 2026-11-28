@@ -69,5 +69,21 @@ describe("queue", () => {
       cram: true,
     });
     expect(cram).toHaveLength(1);
+    const stillLearning = placeAfterAnswer({
+      rest: [{ isNew: false, streak: 4 }],
+      card: { isNew: true, streak: 0 },
+      swipe: "right",
+      graduateAfter: 2,
+      cram: false,
+    });
+    expect(stillLearning).toHaveLength(2);
+    const cramKnown = placeAfterAnswer({
+      rest: [{ isNew: false, streak: 4 }],
+      card: learning,
+      swipe: "right",
+      graduateAfter: 2,
+      cram: true,
+    });
+    expect(cramKnown).toEqual([{ isNew: false, streak: 4 }]);
   });
 });
