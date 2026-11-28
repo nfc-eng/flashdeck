@@ -55,10 +55,11 @@ function StudyPlay(props: {
   if (!card || !face || phase === "done" || phase === "summary") return null;
   return (
     <main className="study-grid">
-      <StudyBar count={count} shareUrl={bundle.shareUrl} title={bundle.title} />
+      <StudyBar shareUrl={bundle.shareUrl} title={bundle.title} />
+      <Counter count={count} />
       <div
         data-testid="stage"
-        className="stage min-h-0"
+        className="stage h-full min-h-0 px-4 pb-3"
         style={{ touchAction: "pan-y" }}
         onPointerDown={swipe.down}
         onPointerMove={swipe.move}
@@ -75,6 +76,7 @@ function StudyPlay(props: {
           note={study.model.note}
           offset={swipe.offset}
           rotation={swipe.rotation}
+          onReveal={study.reveal}
         />
       </div>
       <Dock
@@ -98,20 +100,38 @@ function StudyPlay(props: {
   );
 }
 
-function StudyBar(props: { count: string; shareUrl: string; title: string }) {
+function StudyBar(props: { shareUrl: string; title: string }) {
   return (
-    <header className="flex items-center justify-between gap-3 border-b-4 border-ink px-4">
+    <header className="flex items-center justify-between gap-3 px-4">
       <Link
         href="/"
         className="inline-flex min-h-12 items-center text-base font-semibold text-accent underline underline-offset-4 decoration-2"
       >
         Close
       </Link>
-      <p aria-live="polite" className="font-mono text-2xl text-accent">
-        {props.count}
-      </p>
       <ShareLink url={props.shareUrl} title={props.title} />
     </header>
+  );
+}
+
+function Counter({ count }: { count: string }) {
+  const split = count.indexOf(" of ");
+  const numeral = split === -1 ? count : count.slice(0, split);
+  const total = split === -1 ? "" : count.slice(split + 4);
+  return (
+    <p
+      aria-live="polite"
+      data-testid="counter"
+      className="flex items-baseline gap-3 border-b-4 border-ink px-4 pb-2"
+    >
+      <span className="sr-only">{`Card ${count}`}</span>
+      <span className="count font-display text-accent" aria-hidden="true">
+        {numeral}
+      </span>
+      <span className="text-base text-muted" aria-hidden="true">
+        {`of ${total}`}
+      </span>
+    </p>
   );
 }
 
@@ -132,7 +152,7 @@ function RoundDone(props: {
   const cards = props.roundSize === 1 ? "1 card" : `${props.roundSize} cards`;
   return (
     <section className="mx-auto grid min-h-dvh w-full max-w-xl content-start gap-4 p-4">
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Round done</h1>
+      <h1 className="font-display text-2xl font-semibold track">Round done</h1>
       <p className="text-base">You finished {cards} in this round.</p>
       <button
         type="button"

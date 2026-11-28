@@ -94,11 +94,11 @@ function DockStep(props: {
 
 function GradeButtons({ onSwipe }: { onSwipe: (swipe: "left" | "right") => void }) {
   return (
-    <div className="grid flex-1 grid-cols-2 gap-2">
+    <div className="-mx-4 grid grid-cols-2 divide-x-2 divide-ink border-y-2 border-ink">
       <button
         type="button"
         data-testid="miss"
-        className="min-h-14 border-2 border-ink bg-miss-bg px-4 text-start text-base text-miss"
+        className="min-h-14 bg-transparent px-4 text-center text-lg font-semibold text-miss focus-visible:bg-miss-bg active:bg-miss-bg"
         onClick={() => onSwipe("left")}
       >
         {"Didn't get it"}
@@ -106,7 +106,7 @@ function GradeButtons({ onSwipe }: { onSwipe: (swipe: "left" | "right") => void 
       <button
         type="button"
         data-testid="got-it"
-        className="min-h-14 border-2 border-ink bg-good-bg px-4 text-start text-base text-good"
+        className="min-h-14 bg-transparent px-4 text-center text-lg font-semibold text-good focus-visible:bg-good-bg active:bg-good-bg"
         onClick={() => onSwipe("right")}
       >
         Got it

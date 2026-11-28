@@ -12,9 +12,7 @@ export function SessionEnd(props: {
   return (
     <section className="mx-auto grid min-h-dvh w-full max-w-xl content-start gap-3 p-4">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">
-          {ending.heading}
-        </h1>
+        <h1 className="font-display text-2xl font-semibold track">{ending.heading}</h1>
         <p className="mt-3 text-base">{ending.detail}</p>
         <Link href="/" className={home}>
           Back to collections

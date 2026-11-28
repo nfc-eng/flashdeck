@@ -29,9 +29,11 @@ test("queued home, import, study, and a dead end fit the phone", async ({ page }
   await expect(undo).toBeHidden();
   const reserved = await undo.boundingBox();
   expect(reserved?.height ?? 0).toBeGreaterThanOrEqual(48);
-  await page.getByTestId("show-answer").click();
-  await expect(page.getByTestId("answer")).toBeVisible();
+  await expect(page.getByTestId("counter")).toBeVisible();
   await shot(page, "study-flip-390");
+  await page.getByTestId("flip-card").click();
+  await expect(page.getByTestId("answer")).toBeVisible();
+  await shot(page, "study-flip-back-390");
   await page.setViewportSize({ width: 360, height: 780 });
   await shot(page, "study-flip-360");
 
@@ -46,6 +48,18 @@ test("queued home, import, study, and a dead end fit the phone", async ({ page }
   await shot(page, "dead-end-390");
   await page.setViewportSize({ width: 360, height: 780 });
   await shot(page, "dead-end-360");
+});
+
+test("labels keep word spacing and zero letter spacing", async ({ page }) => {
+  const id = await collection(page, "Spacing", fourCards());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const sublabel = await page.getByTestId("row-sublabel").first().evaluate(metrics);
+  await page.goto(`/study/${id}?face=pick-one`);
+  const option = await page.getByTestId("choice").first().evaluate(metrics);
+  console.log(JSON.stringify({ option, sublabel }));
+  expect(spaced(option)).toBe(true);
+  expect(spaced(sublabel)).toBe(true);
 });
 
 test("a finished collection says the day is done", async ({ page }) => {
@@ -102,6 +116,30 @@ function fourCards(): string {
     "dog\ta loyal animal",
   ].join("\n");
 }
+
+function metrics(el: HTMLElement): TypeMetrics {
+  const style = getComputedStyle(el);
+  return {
+    letterSpacing: style.letterSpacing,
+    wordSpacing: style.wordSpacing,
+    ligatures: style.fontVariantLigatures,
+    fontSize: Number(style.fontSize.replace("px", "")),
+  };
+}
+
+function spaced(read: TypeMetrics): boolean {
+  const open = read.letterSpacing === "normal" || read.letterSpacing === "0px";
+  const word = Number(read.wordSpacing.replace("px", ""));
+  const expected = read.fontSize * 0.08;
+  return open && Math.abs(word - expected) < 0.2;
+}
+
+type TypeMetrics = {
+  letterSpacing: string;
+  wordSpacing: string;
+  ligatures: string;
+  fontSize: number;
+};
 
 async function shot(page: Page, name: string): Promise<void> {
   fs.mkdirSync(shots, { recursive: true });
