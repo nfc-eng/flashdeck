@@ -5,6 +5,8 @@ import {
   failingLines,
   openIssueNumber,
   setupStep,
+  shouldFailJob,
+  shouldRunPhones,
   smokeReport,
 } from "./open-prod-issue.mjs";
 
@@ -50,4 +52,28 @@ test("names pnpm install when that step failed", () => {
 test("updates an open infra issue instead of opening another", () => {
   assert.equal(openIssueNumber([{ number: 12 }, { number: 13 }]), 12);
   assert.equal(openIssueNumber([]), null);
+});
+
+test("a passed smoke runs the phone step, and a skip is not a failure", () => {
+  assert.equal(shouldRunPhones("success"), true);
+  assert.equal(shouldRunPhones("failure"), false);
+  assert.equal(shouldRunPhones("skipped"), false);
+  assert.equal(
+    shouldFailJob({
+      install: "success",
+      browsers: "success",
+      flow: "success",
+      phones: "skipped",
+    }),
+    false,
+  );
+  assert.equal(
+    shouldFailJob({
+      install: "success",
+      browsers: "success",
+      flow: "failure",
+      phones: "skipped",
+    }),
+    true,
+  );
 });

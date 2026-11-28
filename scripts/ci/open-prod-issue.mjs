@@ -3,6 +3,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+const stepNames = ["install", "browsers", "flow", "phones"];
+
+/** A skip is not a failure. Only the literal outcome counts. */
+export function shouldFailJob(outcomes) {
+  return stepNames.some((name) => outcomes[name] === "failure");
+}
+
+/** The phone project runs after the main smoke has the outcome success. */
+export function shouldRunPhones(flowOutcome) {
+  return flowOutcome === "success";
+}
+
 export function setupStep(outcomes) {
   if (outcomes.install === "failure") return "pnpm install";
   if (outcomes.browsers === "failure") return "playwright install";
@@ -67,9 +79,9 @@ function issueBody(lines) {
   ].join("\n");
 }
 
-function noteMissedCommands(lines) {
-  if (process.env.FLOW_FAILED === "true") lines.push("prod-smoke: failed");
-  if (process.env.PHONES_FAILED === "true") lines.push("phone-fit: failed");
+function noteMissedCommands(lines, outcomes) {
+  if (outcomes.flow === "failure") lines.push("prod-smoke: failed");
+  if (outcomes.phones === "failure") lines.push("phone-fit: failed");
 }
 
 function labelMeta(label) {
@@ -147,18 +159,24 @@ function publish(report) {
   );
 }
 
+function outcomesFromEnv() {
+  return {
+    install: process.env.INSTALL_OUTCOME,
+    browsers: process.env.BROWSERS_OUTCOME,
+    flow: process.env.FLOW_OUTCOME,
+    phones: process.env.PHONES_OUTCOME,
+  };
+}
+
 function main() {
-  const setupFailed = process.env.SETUP_FAILED === "true";
+  const outcomes = outcomesFromEnv();
+  if (!shouldFailJob(outcomes)) return;
+  const setupFailed = outcomes.install === "failure" || outcomes.browsers === "failure";
   const testLines = failingLines(readGroups(process.env.SMOKE_DIR));
-  if (!setupFailed && testLines.length === 0) noteMissedCommands(testLines);
+  if (!setupFailed && testLines.length === 0) noteMissedCommands(testLines, outcomes);
   const report = smokeReport({
     setupFailed,
-    setupStep:
-      process.env.SETUP_STEP ||
-      setupStep({
-        install: process.env.INSTALL_OUTCOME,
-        browsers: process.env.BROWSERS_OUTCOME,
-      }),
+    setupStep: setupStep(outcomes),
     testLines,
   });
   if (!report) return;
