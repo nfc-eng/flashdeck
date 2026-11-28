@@ -18,7 +18,9 @@ vi.mock("next/link", () => ({
   },
 }));
 
+import { AddCardForm } from "../components/add-card-form";
 import { CollectionScreen } from "../components/collection-screen";
+import { ImportForm } from "../components/import-form";
 import { NameForm } from "../components/name-form";
 
 const view = {
@@ -52,9 +54,21 @@ describe("collection screens", () => {
     expect(html).toContain(`/study/${view.id}`);
   });
 
-  it("renders the name form", () => {
+  it("renders the name, card, and import forms", () => {
     const name = renderToStaticMarkup(createElement(NameForm));
+    const card = renderToStaticMarkup(
+      createElement(AddCardForm, { collectionId: view.id }),
+    );
+    const imported = renderToStaticMarkup(
+      createElement(ImportForm, { collectionId: view.id }),
+    );
     expect(name).toContain("Create");
     expect(name).toContain("Name");
+    expect(card).toContain("Save and add another");
+    expect(card).toContain("Front");
+    expect(card).toContain("Back");
+    expect(imported).toContain("Paste JSON, CSV, or front - back lines");
+    expect(imported).toContain("Choose a file");
+    expect(imported).toContain("Add cards");
   });
 });
