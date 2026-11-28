@@ -20,7 +20,7 @@ export function Dock(props: {
   onNext: () => void;
 }) {
   return (
-    <div data-dock className="dock grid gap-2 px-4">
+    <div data-dock className="dock grid items-start gap-2 px-4">
       <UndoButton disabled={!props.canUndo} onUndo={props.onUndo} />
       <DockStep {...props} />
     </div>
@@ -29,16 +29,17 @@ export function Dock(props: {
 
 function UndoButton({ disabled, onUndo }: { disabled: boolean; onUndo: () => void }) {
   return (
-    <div className="flex">
-      <button
-        type="button"
-        data-testid="undo"
-        className="min-h-11 min-w-11 border border-ink bg-card px-3 text-base disabled:text-muted"
-        disabled={disabled}
-        onClick={onUndo}
-      >
-        Undo
-      </button>
+    <div data-testid="undo-row" className="flex h-12 items-center">
+      {disabled ? null : (
+        <button
+          type="button"
+          data-testid="undo"
+          className="h-12 min-w-12 shrink-0 border border-ink bg-card px-3 text-base"
+          onClick={onUndo}
+        >
+          Undo
+        </button>
+      )}
     </div>
   );
 }

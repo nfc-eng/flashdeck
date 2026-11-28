@@ -8,28 +8,54 @@ import { useStudy } from "../hooks/use-study";
 import { androidPulse } from "../lib/haptics";
 import { CardStage } from "./card-stage";
 import { Dock } from "./dock";
+import { SessionEnd } from "./session-end";
 import { ShareLink } from "./share-link";
 import type { StudyBundle } from "../lib/types";
+
+export function progressLabel(reviewed: number, queued: number): string {
+  return `${reviewed + 1} of ${reviewed + queued}`;
+}
 
 export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
   useOfflineSync();
   const study = useStudy(bundle);
   const swipe = useCardSwipe(study.model.phase === "answer", study.swipe, androidPulse);
-  const count = `${bundle.cards.length - study.model.queue.length + 1} of ${bundle.cards.length}`;
+  const count = progressLabel(study.model.reviewed, study.model.queue.length);
   if (!study.card || !study.face || study.model.phase === "done") {
-    return <Done title={bundle.title} />;
+    return (
+      <SessionEnd
+        reviewed={study.model.reviewed}
+        leftOut={bundle.leftOut}
+        title={bundle.title}
+      />
+    );
   }
-  if (study.model.phase === "summary")
-    return <RoundDone onContinue={study.keepGoing} />;
+  if (study.model.phase === "summary") {
+    return (
+      <RoundDone
+        roundSize={study.model.roundSize}
+        deckId={bundle.deckId}
+        onContinue={study.keepGoing}
+      />
+    );
+  }
+  return <StudyPlay bundle={bundle} study={study} swipe={swipe} count={count} />;
+}
+
+function StudyPlay(props: {
+  bundle: StudyBundle;
+  study: ReturnType<typeof useStudy>;
+  swipe: ReturnType<typeof useCardSwipe>;
+  count: string;
+}) {
+  const { bundle, study, swipe, count } = props;
+  const card = study.card;
+  const face = study.face;
+  const { phase } = study.model;
+  if (!card || !face || phase === "done" || phase === "summary") return null;
   return (
     <main className="study-grid">
-      <header className="flex items-center justify-between px-4 py-3">
-        <Link href="/" className="min-h-12 min-w-12 content-center text-base">
-          Close
-        </Link>
-        <p aria-live="polite">{count}</p>
-        <ShareLink url={bundle.shareUrl} title={bundle.title} />
-      </header>
+      <StudyBar count={count} shareUrl={bundle.shareUrl} title={bundle.title} />
       <div
         data-testid="stage"
         className="min-h-0"
@@ -39,21 +65,21 @@ export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
         onPointerUp={swipe.up}
       >
         <CardStage
-          face={study.face}
+          face={face}
           showAnswer={answerVisible(
-            study.model.phase,
+            phase,
             study.model.showAnswer,
             study.model.pendingSwipe,
           )}
-          deckTitle={study.card.deckTitle}
+          deckTitle={card.deckTitle}
           note={study.model.note}
           offset={swipe.offset}
           rotation={swipe.rotation}
         />
       </div>
       <Dock
-        phase={study.model.phase}
-        face={study.face}
+        phase={phase}
+        face={face}
         attempt={study.model.attempt}
         gaps={["10 min", "1 day", "3 days", "6 days", "2 wk"]}
         canUndo={study.model.history.length > 0}
@@ -72,6 +98,18 @@ export function StudyScreen({ bundle }: { bundle: StudyBundle }) {
   );
 }
 
+function StudyBar(props: { count: string; shareUrl: string; title: string }) {
+  return (
+    <header className="flex items-center justify-between px-4 py-3">
+      <Link href="/" className="min-h-12 min-w-12 content-center text-base">
+        Close
+      </Link>
+      <p aria-live="polite">{props.count}</p>
+      <ShareLink url={props.shareUrl} title={props.title} />
+    </header>
+  );
+}
+
 function answerVisible(
   phase: string,
   showAnswer: boolean,
@@ -81,37 +119,31 @@ function answerVisible(
   return phase === "rate" && pendingSwipe !== null;
 }
 
-function RoundDone({ onContinue }: { onContinue: () => void }) {
+function RoundDone(props: {
+  roundSize: number;
+  deckId: string;
+  onContinue: () => void;
+}) {
+  const cards = props.roundSize === 1 ? "1 card" : `${props.roundSize} cards`;
   return (
     <section className="grid min-h-dvh place-items-center p-6">
-      <div>
+      <div className="grid w-full max-w-sm gap-3">
         <h1 className="font-serif text-3xl">Round done</h1>
-        <p className="mt-3 text-base">You finished 15 cards in this round.</p>
+        <p className="text-base">You finished {cards} in this round.</p>
         <button
           type="button"
-          className="mt-6 min-h-12 bg-ink px-4 text-card"
-          onClick={onContinue}
+          data-tap
+          className="min-h-12 bg-ink px-4 text-base text-card"
+          onClick={props.onContinue}
         >
           Keep going
         </button>
-      </div>
-    </section>
-  );
-}
-
-function Done({ title }: { title: string }) {
-  return (
-    <section className="grid min-h-dvh place-items-center p-6">
-      <div>
-        <h1 className="font-serif text-3xl">Done for today</h1>
-        <p className="mt-3 max-w-sm text-base">
-          You finished the cards in {title}. The next ones come back on the schedule.
-        </p>
         <Link
-          href="/"
-          className="mt-6 inline-block min-h-12 bg-ink px-4 py-3 text-card"
+          href={`/c/${props.deckId}`}
+          data-tap
+          className="flex min-h-12 items-center justify-center border border-ink px-4 text-base"
         >
-          Back to decks
+          Stop for now
         </Link>
       </div>
     </section>

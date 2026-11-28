@@ -37,8 +37,17 @@ test.describe("mobile study width", () => {
 async function openDecimal(page: Page): Promise<void> {
   for (let attempt = 0; attempt < 8; attempt += 1) {
     await page.goto("/");
-    await page.getByRole("button", { name: "JavaScript gotchas" }).click();
-    await expect(page.getByTestId("card")).toBeVisible();
+    const opener = page
+      .getByRole("button", { name: "JavaScript gotchas" })
+      .or(page.getByRole("link", { name: /JavaScript gotchas/u }));
+    await opener.click();
+    const card = page.getByTestId("card");
+    const study = page.getByTestId("study");
+    await expect(card.or(study)).toBeVisible();
+    if (await study.isVisible()) {
+      await study.click();
+      await expect(card).toBeVisible();
+    }
     if (await seekDecimal(page)) return;
   }
   throw new Error("Decimal equality was not dealt");
@@ -66,7 +75,9 @@ async function skipCard(page: Page): Promise<boolean> {
 async function landed(page: Page): Promise<boolean> {
   const card = page.getByTestId("card");
   const keep = page.getByRole("button", { name: "Keep going" });
-  const done = page.getByRole("heading", { name: "Done for today" });
+  const done = page.getByRole("heading", {
+    name: /Done for today|Nothing due|That's all for today/u,
+  });
   await expect(card.or(keep).or(done)).toBeVisible();
   if (await done.isVisible()) return false;
   if (await keep.isVisible()) {
@@ -83,12 +94,21 @@ async function lockWrong(page: Page): Promise<void> {
 }
 
 async function textDeck(page: Page): Promise<string> {
-  await page.goto("/new");
-  await page.getByTestId("paste").fill("library\ta room of books\ncat\ta small animal");
-  await page.getByLabel("Deck title").fill("Animals");
-  await page.getByTestId("done").click();
+  return studyDeck(page, "Animals", "library\ta room of books\ncat\ta small animal");
+}
+
+async function studyDeck(page: Page, title: string, text: string): Promise<string> {
+  const created = await page.request.post("/api/collections", { data: { title } });
+  expect(created.ok()).toBeTruthy();
+  const body = (await created.json()) as { id: string };
+  const imported = await page.request.post(`/api/collections/${body.id}/import`, {
+    data: { text },
+  });
+  expect(imported.ok()).toBeTruthy();
+  const deck = `/study/${body.id}`;
+  await page.goto(deck);
   await expect(page.getByTestId("card")).toBeVisible();
-  return page.url().split("?")[0] ?? page.url();
+  return deck;
 }
 
 async function openFace(page: Page, deck: string, face: string): Promise<void> {
@@ -123,14 +143,9 @@ test.describe("long text on every face", () => {
 });
 
 async function longDeck(page: Page): Promise<string> {
-  await page.goto("/new");
   const first = `${term}1\t${kept}1 ${answer}1`;
   const second = `${term}2\t${kept}2 ${answer}2`;
-  await page.getByTestId("paste").fill(`${first}\n${second}`);
-  await page.getByLabel("Deck title").fill(title);
-  await page.getByTestId("done").click();
-  await expect(page.getByTestId("card")).toBeVisible();
-  return page.url().split("?")[0] ?? page.url();
+  return studyDeck(page, title, `${first}\n${second}`);
 }
 
 async function visitFaces(page: Page, deck: string): Promise<void> {

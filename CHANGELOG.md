@@ -11,6 +11,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - When production smoke fails on a main deploy, a revert pull request is opened for that commit. You merge it yourself.
 - If Actions cannot open that pull request, the revert branch stays and the smoke issue links the compare page.
+- You can name a collection, add one card, and import JSON, CSV, or front-and-back lines.
+- A collection counts cards you have not seen as ready to study. The header says how many are left to study, or that you are done for today.
+- The home row for a collection says the same ready count, or "Done for today".
+- An unknown page offers a way back to Flashdeck.
+- Reloading in the middle of study keeps your place in the count.
+- Undo stays hidden until a rating can be undone. Its row stays put so the card does not jump.
 
 ## [0.1.0] - 2026-11-28
 

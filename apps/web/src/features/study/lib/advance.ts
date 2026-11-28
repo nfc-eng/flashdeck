@@ -1,10 +1,36 @@
 import type { StudyCard } from "./types";
-import { openModel, snapshot, withHistory, type Model, type Phase } from "./machine";
+import { openModel, snapshot, type Model, type Phase } from "./machine";
+
+/** A rated attempt stays on screen, and Undo returns to the choices. */
+export function commitAttempt(
+  model: Model,
+  swipe: "left" | "right",
+  note: string | null,
+): Model {
+  const before = snapshot(model);
+  return {
+    ...model,
+    showAnswer: true,
+    phase: "feedback",
+    pendingSwipe: swipe,
+    note,
+    history: [
+      ...model.history,
+      {
+        ...before,
+        phase: "attempt",
+        attempt: "",
+        showAnswer: false,
+        note: null,
+        pendingSwipe: null,
+      },
+    ],
+  };
+}
 
 export function advance(
   model: Model,
   swipe: "left" | "right",
-  note: string | null,
   autoNext: boolean,
 ): Model {
   const current = model.queue[0];
@@ -18,28 +44,11 @@ export function advance(
     phase,
     attempt: "",
     showAnswer: false,
-    note,
+    note: null,
     reviewed,
     pendingSwipe: null,
     history: [...model.history, snapshot(model)],
   };
-}
-
-/** A locked answer has no swipe yet. Keep that state so undo can return to it. */
-export function rateLocked(
-  model: Model,
-  swipe: "left" | "right",
-  note: string | null,
-): Model {
-  return withHistory(model, {
-    queue: model.queue,
-    phase: "feedback",
-    attempt: model.attempt,
-    showAnswer: true,
-    note,
-    reviewed: model.reviewed,
-    pendingSwipe: swipe,
-  });
 }
 
 export function undoModel(model: Model): Model {

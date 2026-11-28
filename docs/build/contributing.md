@@ -23,7 +23,7 @@ CI runs these on every pull request:
 
 Oxlint categories: correctness, suspicious, pedantic, perf. Plugins: typescript, react, jsx-a11y, import, nextjs, unicorn, oxc. Type-aware lint is off because oxlint 1.95's type checker panics in this repo. See `AGENTS.md` for the rule limits and the three rules we turn off, with the reason.
 
-Coverage thresholds in `vitest.config.ts` are 70% lines for the whole run. `packages/srs` stays at 90% lines. `packages/cards` and `packages/db` stay at 80% lines. Tests for the scheduler use fast-check. Playwright covers creating a deck from a paste, opening the share link in a fresh browser context, undo, and a code card rated before the output is shown. `study.spec.ts` runs axe. `targets.spec.ts` checks dock buttons are at least 44px.
+Coverage thresholds in `vitest.config.ts` are 70% lines for the whole run. `packages/srs` stays at 90% lines. `packages/cards` and `packages/db` stay at 80% lines. Tests for the scheduler use fast-check. Playwright covers creating a collection, adding a card, importing JSON, opening the share link in a fresh browser context, undo, and a code card rated before the output is shown. `study.spec.ts` runs axe on study. `collection.spec.ts` runs axe on a collection and checks those controls are at least 44px at a 393 by 852 viewport. `targets.spec.ts` checks dock buttons are at least 44px. `og.spec.ts` fetches a share image.
 
 Install the git hook with `pnpm exec lefthook install`.
 

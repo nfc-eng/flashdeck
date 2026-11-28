@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { cardsInDeck, shareByCode, countOpen } from "@flashdeck/db";
+import { DeadEnd } from "@/features/collections";
 import { StudyScreen } from "@/features/study";
 import { loadStudy } from "@/server/load-study";
 import { database } from "@/server/db";
@@ -10,7 +11,7 @@ export async function generateMetadata(props: {
 }): Promise<Metadata> {
   const { code } = await props.params;
   const share = await shareByCode(await database(), code);
-  if (!share || share.revoked_at) return { title: "Link unavailable" };
+  if (!share || share.revoked_at) return { title: "Flashdeck" };
   const cards = await cardsInDeck(await database(), share.deck_id);
   const description = `${cards.length} cards`;
   return {
@@ -26,19 +27,32 @@ export default async function SharePage(props: {
 }) {
   const { code } = await props.params;
   const share = await shareByCode(await database(), code);
-  if (!share) return <Missing title="This link does not match a deck." />;
-  if (share.revoked_at) return <Missing title="This link was revoked." />;
+  if (!share) {
+    return (
+      <DeadEnd
+        heading="This link does not match a collection."
+        detail="Nothing on this device uses that address."
+      />
+    );
+  }
+  if (share.revoked_at) {
+    return (
+      <DeadEnd
+        heading="This link was revoked."
+        detail="The owner turned this link off."
+      />
+    );
+  }
   await countOpen(await database(), code);
   const search = await props.searchParams;
   const bundle = await loadStudy(share.deck_id, search.face ?? null);
-  if (!bundle) return <Missing title="This deck is gone." />;
+  if (!bundle) {
+    return (
+      <DeadEnd
+        heading="This collection is gone."
+        detail="Those cards are no longer available."
+      />
+    );
+  }
   return <StudyScreen bundle={bundle} />;
-}
-
-function Missing({ title }: { title: string }) {
-  return (
-    <main className="grid min-h-dvh place-items-center p-6">
-      <h1 className="font-serif text-3xl">{title}</h1>
-    </main>
-  );
 }

@@ -1,10 +1,15 @@
-import { EditorScreen } from "@/features/editor";
+import Link from "next/link";
 
-export default function NewDeckPage() {
+import { NameForm } from "@/features/collections";
+
+export default function NewCollectionPage() {
   return (
-    <main>
-      <h1 className="px-4 pt-4 font-serif text-3xl">New deck</h1>
-      <EditorScreen />
+    <main className="mx-auto grid max-w-xl gap-4 p-4">
+      <Link href="/" data-tap className="flex min-h-12 items-center text-base">
+        Close
+      </Link>
+      <h1 className="font-serif text-3xl">New collection</h1>
+      <NameForm />
     </main>
   );
 }

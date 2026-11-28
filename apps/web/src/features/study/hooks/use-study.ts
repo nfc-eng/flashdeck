@@ -4,12 +4,13 @@ import { useMemo, useRef, useState } from "react";
 
 import type { Confidence } from "@flashdeck/srs";
 
-import { advance, rateLocked, undoModel } from "../lib/advance";
+import { advance, commitAttempt, undoModel } from "../lib/advance";
 import { faceFor, type Face } from "../lib/face";
 import { gradeAttempt, gradeReview } from "../lib/grade-attempt";
 import { openModel, type Model } from "../lib/machine";
 import { remember, type ReviewPayload } from "../lib/offline";
 import type { StudyBundle, StudyCard } from "../lib/types";
+import { placeModel, rememberPlace, useStoredReviewed } from "./session-progress";
 
 type Logged = { clientEventId: string; cardId: string; deckId: string };
 
@@ -21,9 +22,14 @@ export function useStudy(bundle: StudyBundle) {
   const logged = useRef<Logged[]>([]);
   const card = model.queue[0] ?? null;
   const face = useMemo(() => (card ? faceOf(bundle, card) : null), [bundle, card]);
+  const stored = useStoredReviewed(
+    bundle.deckId,
+    model.queue.map((item) => item.id),
+  );
+  const placed = stored > model.reviewed ? { ...model, reviewed: stored } : model;
 
   return {
-    model,
+    model: placed,
     card,
     face,
     reveal: () => setModel((current) => ({ ...current, phase: "answer" })),
@@ -44,14 +50,11 @@ export function useStudy(bundle: StudyBundle) {
         setModel,
       });
     },
-    next: () =>
-      setModel((current) =>
-        advance(current, current.pendingSwipe ?? "right", current.note, true),
-      ),
+    next: () => setModel((current) => stepNext(bundle.deckId, current)),
     undo: () => {
       const last = logged.current.pop();
       if (last) void remember(revertPayload(last));
-      setModel((current) => undoModel(current));
+      setModel((current) => rememberPlace(bundle.deckId, undoModel(current)));
     },
     keepGoing: () =>
       setModel((current) => ({
@@ -78,7 +81,16 @@ function rateCard(input: {
   void remember(
     reviewPayload({ bundle, card, face, swipe, confidence, clientEventId }),
   );
-  setModel((current) => applyRate(current, swipe, confidence));
+  setModel((current) => {
+    const next = applyRate(placeModel(current, bundle.deckId), swipe, confidence);
+    return rememberPlace(bundle.deckId, next);
+  });
+}
+
+function stepNext(deckId: string, current: Model): Model {
+  const placed = placeModel(current, deckId);
+  const swipe = placed.pendingSwipe ?? "right";
+  return rememberPlace(deckId, advance(placed, swipe, true));
 }
 
 function faceOf(bundle: StudyBundle, card: StudyCard): Face {
@@ -101,8 +113,8 @@ function applyRate(
     swipe === "left" && confidence >= 3
       ? "You were sure, and the answer was different. This card comes back in a few cards."
       : null;
-  if (model.pendingSwipe === null) return rateLocked(model, swipe, note);
-  return advance({ ...model, pendingSwipe: swipe }, swipe, note, false);
+  if (model.pendingSwipe === null) return commitAttempt(model, swipe, note);
+  return advance({ ...model, pendingSwipe: swipe }, swipe, false);
 }
 
 function reviewPayload(input: {
