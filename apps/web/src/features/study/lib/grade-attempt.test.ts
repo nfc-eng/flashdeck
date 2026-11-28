@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { advance, undoModel } from "./advance";
+import { advance, commitAttempt, undoModel } from "./advance";
 import { faceFor } from "./face";
 import { gradeAttempt, gradeReview } from "./grade-attempt";
 import { openModel } from "./machine";
@@ -60,5 +60,18 @@ describe("study helpers", () => {
     expect(next.queue[0]?.id).toBe("1");
     const undone = undoModel(next);
     expect(undone.phase).toBe("attempt");
+  });
+
+  it("enables undo as soon as a choice is rated", () => {
+    const model = openModel([card], true, 15);
+    const locked = { ...model, phase: "rate" as const, attempt: "12" };
+    const rated = commitAttempt(locked, "right", null);
+    expect(rated.phase).toBe("feedback");
+    expect(rated.history).toHaveLength(1);
+    const undone = undoModel(rated);
+    expect(undone.phase).toBe("attempt");
+    expect(undone.attempt).toBe("");
+    expect(undone.showAnswer).toBe(false);
+    expect(undone.queue[0]?.id).toBe(card.id);
   });
 });
