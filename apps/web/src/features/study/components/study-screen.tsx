@@ -76,6 +76,7 @@ function Session(props: {
             deckTitle={card.deckTitle}
             phase={props.study.model.phase}
             pending={props.study.model.pendingSwipe}
+            attempt={props.study.model.attempt}
             offset={props.gesture.swipe.offset}
             rotation={props.gesture.swipe.rotation}
             dragging={props.gesture.swipe.dragging}

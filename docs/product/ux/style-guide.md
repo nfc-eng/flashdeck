@@ -37,7 +37,7 @@ Archivo for the UI, the card, and numerals. IBM Plex Mono for code, intervals, a
 | base    | 16 / 24 | 400        | Reading text, buttons, inputs, code                                                   |
 | sm      | 14 / 20 | 500 or 600 | Labels, intervals, helper text                                                        |
 
-Headings at 24px and up use `tracking-tight` and `text-balance`. Body uses `text-pretty`. Text is left aligned, in sentence case. Numbers that change use `tabular-nums`. `.narrow` sets Archivo’s width axis to 80% so “Locked in” fits a key.
+Headings at 24px and up use `tracking-tight` and `text-balance`. Body uses `text-pretty` and `word-spacing: 0.08em`, so Archivo’s narrow space stays readable. Code resets that spacing. Text is left aligned, in sentence case. Numbers that change use `tabular-nums`. The rating strip is full bleed. “Locked in” stays on one line at 360px and wider. Below 22rem the keys stack into rows.
 
 ## Shape and motion
 
